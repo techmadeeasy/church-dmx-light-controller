@@ -1,0 +1,6 @@
+node_modules/
+logs/
+data/
+.claude/
+.DS_Store
+Thumbs.db

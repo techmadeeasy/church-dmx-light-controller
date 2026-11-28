@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Church Lights</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%234f8cff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Church Lights</div>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="live">Live</button>
+      <button class="tab" data-tab="patch">Patch</button>
+      <button class="tab" data-tab="dmx">DMX Monitor</button>
+      <button class="tab" data-tab="settings">Settings</button>
+      <button class="tab" data-tab="logs">Logs <span id="logBadge" class="badge hidden">0</span></button>
+    </nav>
+    <div class="status">
+      <span id="wsStatus" class="pill bad" title="Connection between this browser and the controller">Offline</span>
+      <span id="artnetStatus" class="pill" title="Art-Net output to the lights">Art-Net …</span>
+    </div>
+    <div class="masters">
+      <label class="gm">Master <input id="grandMaster" type="range" min="0" max="100" value="100"> <output id="gmOut">100%</output></label>
+      <button id="blackoutBtn" class="blackout">BLACKOUT</button>
+    </div>
+  </header>
+
+  <div id="banner" class="banner hidden"></div>
+
+  <!-- LIVE -->
+  <main id="tab-live" class="panel live">
+    <section class="fixtures">
+      <div class="section-head">
+        <h2>Fixtures</h2>
+        <div><button id="selAll" class="small">All</button> <button id="selNone" class="small">None</button></div>
+      </div>
+      <div id="fixtureList" class="fixture-grid"></div>
+    </section>
+
+    <section class="controls">
+      <h2 id="controlsTitle">Select fixtures</h2>
+      <div id="controlBody" class="control-body disabled">
+        <div class="ctl">
+          <label>Intensity <output id="intOut">0%</output></label>
+          <input id="intensity" type="range" min="0" max="100" value="0" data-field="intensity">
+          <div class="quick"><button data-int="0">0</button><button data-int="25">25</button><button data-int="50">50</button><button data-int="75">75</button><button data-int="100">Full</button></div>
+        </div>
+        <div class="ctl">
+          <label>Colour</label>
+          <div class="color-row">
+            <input id="color" type="color" value="#ffffff">
+            <div class="swatches" id="swatches"></div>
+          </div>
+          <label>White <output id="whiteOut">0</output></label>
+          <input id="white" type="range" min="0" max="255" value="0" data-field="white">
+        </div>
+        <div class="ctl" data-feature="pantilt">
+          <label>Position <output id="posOut">Pan 270° / Tilt 135°</output></label>
+          <div id="xyPad" class="xy"><div id="xyDot" class="xy-dot"></div></div>
+          <div class="quick"><button id="centerBtn">Centre</button></div>
+          <label>Move speed <small>(fast → slow)</small></label>
+          <input id="speed" type="range" min="0" max="255" value="0" data-field="speed">
+        </div>
+        <div class="ctl">
+          <label>Strobe <output id="strobeOut">Off</output></label>
+          <input id="strobe" type="range" min="0" max="20" value="0" data-field="strobe">
+        </div>
+        <div class="ctl" data-feature="autoProgram">
+          <label>Built-in programs</label>
+          <select id="autoProgram">
+            <option value="0">Off (DMX control)</option>
+            <option value="30">Auto – fast</option>
+            <option value="100">Auto – slow</option>
+            <option value="160">Sound-to-light 1</option>
+            <option value="220">Sound-to-light 2</option>
+          </select>
+          <label>Colour macro <output id="macroOut">Off</output></label>
+          <input id="colorMacro" type="range" min="0" max="255" value="0" data-field="colorMacro">
+          <button id="resetBtn" class="small warn" title="Sends the reset value to the fixture for 3 seconds">Reset fixture</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="scenes">
+      <h2>Scenes</h2>
+      <form id="sceneForm" class="scene-form">
+        <input id="sceneName" placeholder="Scene name e.g. Worship" required maxlength="40">
+        <button type="submit">Save</button>
+      </form>
+      <label class="fade">Fade <input id="fadeTime" type="number" min="0" max="60" step="0.5" value="2"> s</label>
+      <div id="sceneList" class="scene-list"></div>
+    </section>
+  </main>
+
+  <!-- PATCH -->
+  <main id="tab-patch" class="panel hidden">
+    <h2>Patch</h2>
+    <p class="hint">Set each fixture's DMX address to match the address on its display (menu <code>d001</code>). Put the HMH-7 in <b>14-channel</b> mode for full control, then use addresses 1, 15, 29, 43…</p>
+    <table class="patch">
+      <thead><tr><th>Name</th><th>Type</th><th>Address</th><th>Channels</th><th></th></tr></thead>
+      <tbody id="patchBody"></tbody>
+    </table>
+    <div class="row">
+      <button id="addFixture">+ Add fixture</button>
+      <button id="savePatch" class="primary">Save patch</button>
+      <span id="patchMsg" class="msg"></span>
+    </div>
+  </main>
+
+  <!-- DMX MONITOR -->
+  <main id="tab-dmx" class="panel hidden">
+    <h2>DMX Monitor <small>— what is being sent right now</small></h2>
+    <div class="row">
+      <label>Test channel <input id="testCh" type="number" min="1" max="512" value="1"></label>
+      <input id="testVal" type="range" min="0" max="255" value="0"> <output id="testValOut">0</output>
+      <button id="clearOverrides" class="small">Clear test values</button>
+    </div>
+    <p class="hint">Test values override fixtures. Yellow cells are test values.</p>
+    <div id="dmxGrid" class="dmx-grid"></div>
+  </main>
+
+  <!-- SETTINGS -->
+  <main id="tab-settings" class="panel hidden">
+    <h2>Art-Net output</h2>
+    <form id="artnetForm" class="settings">
+      <label>Art-Net node IP <input name="host" required placeholder="e.g. 2.0.0.10 or 255.255.255.255"></label>
+      <label>Universe <input name="universe" type="number" min="0" max="32767" required></label>
+      <label>Port <input name="port" type="number" min="1" max="65535" required></label>
+      <label>Refresh rate (Hz) <input name="refreshHz" type="number" min="1" max="44" required></label>
+      <button type="submit" class="primary">Apply</button>
+      <span id="artnetMsg" class="msg"></span>
+    </form>
+    <h3>This computer's network</h3>
+    <p class="hint">The Art-Net node must be on the same subnet as one of these. Other devices on the church network can open the controller at the addresses below.</p>
+    <div id="netList" class="mono"></div>
+    <h3>Status</h3>
+    <pre id="statusDump" class="mono"></pre>
+  </main>
+
+  <!-- LOGS -->
+  <main id="tab-logs" class="panel hidden">
+    <div class="section-head">
+      <h2>Logs</h2>
+      <div>
+        <select id="logLevel"><option value="debug">All</option><option value="info" selected>Info+</option><option value="warn">Warnings+</option><option value="error">Errors</option></select>
+        <button id="refreshLogs" class="small">Refresh</button>
+        <a class="button small" href="/api/diagnostics" download="church-lights-diagnostics.json">Download diagnostics</a>
+      </div>
+    </div>
+    <p class="hint">Full logs are saved on the controller PC in the <code>logs</code> folder (one file per day). When reporting a problem, attach the diagnostics file.</p>
+    <div id="logList" class="log-list mono"></div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

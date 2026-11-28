@@ -1,0 +1,18 @@
+{
+  "name": "church-dmx-light-controller",
+  "version": "0.1.0",
+  "description": "Browser-based DMX lighting controller that outputs Art-Net",
+  "main": "src/server.js",
+  "private": true,
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test \"test/*.test.js\"",
+    "monitor": "node tools/artnet-monitor.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
