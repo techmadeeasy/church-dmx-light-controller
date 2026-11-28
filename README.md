@@ -124,3 +124,7 @@ Environment variables: `PORT` (default 3000), `ARTNET_HOST` (overrides the saved
 **Adding a fixture type:** add an entry to `PROFILES` in `src/fixtures.js` with `name`, `channels`, `features` and an `encode(state)` function that returns one DMX value per channel. Then add a test in `test/fixtures.test.js` that checks the values against the fixture's manual.
 
 **HMH-7 MKIII 14-channel map** (from the manufacturer's manual): 1 pan, 2 pan fine, 3 tilt, 4 tilt fine, 5 pan/tilt speed, 6 dimmer/strobe (0–7 off, 8–134 dim, 135–239 strobe 1–20 Hz, 240–255 on), 7 red, 8 green, 9 blue, 10 white, 11 colour macro, 12 colour jump speed, 13 auto programs, 14 reset (150–200).
+
+## License
+
+MIT. See [LICENSE](LICENSE).

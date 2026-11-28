@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "Browser-based DMX lighting controller that outputs Art-Net",
   "main": "src/server.js",
-  "private": true,
+  "license": "MIT",
   "scripts": {
     "start": "node src/server.js",
     "test": "node --test \"test/*.test.js\"",
