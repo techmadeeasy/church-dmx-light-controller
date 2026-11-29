@@ -12,13 +12,16 @@ const { applyEffect, normaliseEffect } = require('./effects');
 const SNAP_FIELDS = new Set(['strobe', 'colorMacro', 'autoProgram']); // never fade these
 const NUMERIC_FIELDS = Object.keys(DEFAULT_STATE);
 
+const DEFAULT_ADDRESSES = [1, 17, 33];
+
 function defaultShow() {
-  // 3 moving heads, 13 channels each as set up in QLC+, back to back (1, 14, 27).
-  const fixtures = [1, 2, 3].map((n) => ({
-    id: `hmh${n}`,
-    name: `Moving Head ${n}`,
-    profile: 'vivaafrika-hmh7-mk3-13ch-qlc',
-    address: 1 + (n - 1) * 13,
+  // Our 3 moving heads: 14-channel mode (the manual's table), set to d001, d017, d033 on
+  // their displays. Confirmed with Find my lights on the church PC.
+  const fixtures = DEFAULT_ADDRESSES.map((address, i) => ({
+    id: `hmh${i + 1}`,
+    name: `Moving Head ${i + 1}`,
+    profile: 'vivaafrika-hmh7-mk3-14ch',
+    address,
   }));
   return { version: 1, fixtures, scenes: [], setlist: [] };
 }
@@ -29,11 +32,12 @@ function defaultShow() {
  * worked past light 1. Convert exactly that untouched old default; leave anything else alone.
  */
 function migrateOldDefaultPatch(fixtures, log) {
-  const old = fixtures.length >= 3 && fixtures.length <= 4 && fixtures.every((f, i) =>
-    f.id === `hmh${i + 1}` && f.profile === 'vivaafrika-hmh7-mk3-14ch' && Number(f.address) === 1 + i * 14);
+  const isOldDefault = (profile, step) => fixtures.length >= 3 && fixtures.length <= 4 && fixtures.every((f, i) =>
+    f.id === `hmh${i + 1}` && f.profile === profile && Number(f.address) === 1 + i * step);
+  const old = isOldDefault('vivaafrika-hmh7-mk3-14ch', 14) || isOldDefault('vivaafrika-hmh7-mk3-13ch-qlc', 13);
   if (!old) return fixtures;
-  const next = fixtures.slice(0, 3).map((f, i) => ({ ...f, profile: 'vivaafrika-hmh7-mk3-13ch-qlc', address: 1 + i * 13 }));
-  log.warn('Converted the old 14-channel patch to the 13-channel layout used in QLC+ (addresses 1, 14, 27)', {
+  const next = fixtures.slice(0, 3).map((f, i) => ({ ...f, profile: 'vivaafrika-hmh7-mk3-14ch', address: DEFAULT_ADDRESSES[i] }));
+  log.warn('Converted an old default patch to our lights (14-channel at d001, d017, d033)', {
     before: fixtures.map((f) => f.address), after: next.map((f) => f.address),
   });
   return next;
@@ -450,7 +454,7 @@ class Show extends EventEmitter {
     const duration = Math.max(0, Number(fadeMs) || 0);
     const start = this.now();
     let skipped = 0;
-    for (const [fid, target] of Object.entries(scene.states)) {
+    for (const [fid, target] of this._sceneTargets(scene)) {
       if (!this.states.has(fid)) { skipped++; continue; }
       const to = { ...DEFAULT_STATE, ...target };
       if (duration === 0) {
@@ -468,6 +472,22 @@ class Show extends EventEmitter {
     this.log.info('Scene recalled', { name: scene.name, fadeMs: duration, effect: this.effect });
     if (duration > 0) this._ensureFadeTimer();
     this.render();
+  }
+
+  /**
+   * Pair a scene's saved states with today's lights. States saved for a light that is
+   * still patched go to that light. Leftover states (saved under a light id that no longer
+   * exists, e.g. after re-patching) go to the remaining lights in stage order, so a song
+   * never silently skips a light.
+   */
+  _sceneTargets(scene) {
+    const pairs = [];
+    const leftovers = Object.entries(scene.states).filter(([fid]) => !this.states.has(fid)).map(([, st]) => st);
+    for (const f of this.fixtures) {
+      if (scene.states[f.id]) pairs.push([f.id, scene.states[f.id]]);
+      else if (leftovers.length) pairs.push([f.id, leftovers.shift()]);
+    }
+    return pairs;
   }
 
   _targetState(id) {
@@ -555,7 +575,7 @@ class Show extends EventEmitter {
         id: s.id, name: s.name, kind: s.kind || 'look', fixtureCount: Object.keys(s.states).length,
         effect: s.effect || null,
         // Colours of the look, so the UI can show what it will look like before you press it.
-        preview: this.fixtures.filter((f) => s.states[f.id]).slice(0, 8).map((f) => s.states[f.id]).map((st) => {
+        preview: this._sceneTargets(s).slice(0, 8).map(([, st]) => st).map((st) => {
           const v = { ...DEFAULT_STATE, ...st };
           return { red: v.red, green: v.green, blue: v.blue, white: v.white, intensity: v.intensity };
         }),

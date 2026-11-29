@@ -16,29 +16,30 @@ function makeShow(opts = {}) {
   return { show, logger };
 }
 
-test('default show has 3 HMH-7 fixtures at 1, 14, 27 (13-channel, as in QLC+)', () => {
+test('default show is our 3 HMH-7s: 14-channel at d001, d017, d033', () => {
   const { show } = makeShow();
-  assert.deepEqual(show.fixtures.map((f) => f.address), [1, 14, 27]);
-  assert.ok(show.fixtures.every((f) => f.profile === 'vivaafrika-hmh7-mk3-13ch-qlc'));
-  assert.ok(show.universe.every((v, i) => i % 13 === 1 ? v === 0 : true), 'all dimmers start at 0');
+  assert.deepEqual(show.fixtures.map((f) => f.address), [1, 17, 33]);
+  assert.deepEqual(show.fixtures.map((f) => f.id), ['hmh1', 'hmh2', 'hmh3']);
+  assert.ok(show.fixtures.every((f) => f.profile === 'vivaafrika-hmh7-mk3-14ch'));
+  for (const a of [1, 17, 33]) assert.equal(show.universe[(a - 1) + 5], 0, 'dimmers start at 0');
 });
 
 test('setting intensity writes the dimmer channel', () => {
   const { show } = makeShow();
   show.setFixtures(['hmh2'], { intensity: 100 });
-  assert.equal(show.universe[(14 - 1) + (2 - 1)], 255); // fixture 2 at 14, CH2
-  assert.equal(show.universe[(1 - 1) + (2 - 1)], 0); // fixture 1 untouched
+  assert.equal(show.universe[(17 - 1) + (6 - 1)], 255); // fixture 2 at 17, CH6
+  assert.equal(show.universe[(1 - 1) + (6 - 1)], 0); // fixture 1 untouched
 });
 
 test('blackout and grand master scale intensity but keep colour', () => {
   const { show } = makeShow();
   show.setFixtures(['hmh1'], { intensity: 100, red: 200 });
   show.setBlackout(true);
-  assert.equal(show.universe[1], 0);
+  assert.equal(show.universe[5], 0);
   assert.equal(show.universe[6], 200);
   show.setBlackout(false);
   show.setGrandMaster(50);
-  assert.ok(show.universe[1] > 100 && show.universe[1] < 160);
+  assert.ok(show.universe[5] > 8 && show.universe[5] < 134);
 });
 
 test('bad input is rejected with status codes', () => {
@@ -171,7 +172,7 @@ test('find my lights: only the probed address block is lit, then everything come
   show.clearIdentify();
   assert.equal(show.snapshot().identify, null);
   show.setBlackout(false);
-  assert.ok(show.universe[1] > 8, 'normal output restored');
+  assert.ok(show.universe[5] > 8, 'normal output restored');
 
   // Times out by itself if the browser goes away.
   show.setIdentify(1, 'vivaafrika-hmh7-mk3-14ch', 20);
@@ -218,17 +219,36 @@ test('untouched preset songs pick up new movement from the preset file; edited o
   again.stop();
 });
 
-test('old 14-channel default patch is converted to the QLC+ 13-channel layout; custom patches are kept', () => {
-  const file = tmpFile();
-  const P = 'vivaafrika-hmh7-mk3-14ch';
-  fs.writeFileSync(file, JSON.stringify({ fixtures: [1, 15, 29].map((a, i) => ({ id: `hmh${i + 1}`, name: `Moving Head ${i + 1}`, profile: P, address: a })), scenes: [] }));
-  const { show } = makeShow({ filePath: file });
-  assert.deepEqual(show.fixtures.map((f) => [f.address, f.profile]), [[1, 'vivaafrika-hmh7-mk3-13ch-qlc'], [14, 'vivaafrika-hmh7-mk3-13ch-qlc'], [27, 'vivaafrika-hmh7-mk3-13ch-qlc']]);
-  show.stop();
-
+test('old default patches convert to our lights (14-channel at 1, 17, 33); custom patches are kept', () => {
+  const P14 = 'vivaafrika-hmh7-mk3-14ch';
+  for (const [profile, addrs] of [[P14, [1, 15, 29]], ['vivaafrika-hmh7-mk3-13ch-qlc', [1, 14, 27]]]) {
+    const file = tmpFile();
+    fs.writeFileSync(file, JSON.stringify({ fixtures: addrs.map((a, i) => ({ id: `hmh${i + 1}`, name: `Moving Head ${i + 1}`, profile, address: a })), scenes: [] }));
+    const { show } = makeShow({ filePath: file });
+    assert.deepEqual(show.fixtures.map((f) => [f.address, f.profile]), [[1, P14], [17, P14], [33, P14]]);
+    show.stop();
+  }
   const custom = tmpFile();
-  fs.writeFileSync(custom, JSON.stringify({ fixtures: [{ id: 'hmh1', name: 'A', profile: P, address: 1 }, { id: 'x', name: 'B', profile: P, address: 30 }], scenes: [] }));
+  fs.writeFileSync(custom, JSON.stringify({ fixtures: [{ id: 'hmh1', name: 'A', profile: P14, address: 1 }, { id: 'x', name: 'B', profile: P14, address: 30 }], scenes: [] }));
   const { show: kept } = makeShow({ filePath: custom });
   assert.deepEqual(kept.fixtures.map((f) => f.address), [1, 30]);
   kept.stop();
+});
+
+test('a song saved for light ids that no longer exist still drives every light, in stage order', () => {
+  const { show } = makeShow();
+  show.setFixtures(['hmh1', 'hmh2', 'hmh3'], { intensity: 100, red: 10 });
+  const song = show.saveScene('Song');
+  // Re-patch the way the old Find my lights did: light 3 got a random id.
+  const P14 = 'vivaafrika-hmh7-mk3-14ch';
+  show.setPatch([
+    { id: 'hmh1', name: '1', profile: P14, address: 1 },
+    { id: 'hmh2', name: '2', profile: P14, address: 17 },
+    { id: 'fx-random-2', name: '3', profile: P14, address: 33 },
+  ]);
+  show.setFixtures(['hmh1', 'hmh2', 'fx-random-2'], { intensity: 0 });
+  show.recallScene(song.id);
+  assert.equal(show.universe[(33 - 1) + 5], 255, 'light 3 follows the song');
+  assert.equal(show.snapshot().scenes[0].preview.length, 3);
+  show.stop();
 });

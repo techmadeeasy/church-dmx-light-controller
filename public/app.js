@@ -691,9 +691,11 @@ $('#patchBody').addEventListener('click', (e) => {
 $('#addFixture').onclick = () => {
   const last = patchDraft[patchDraft.length - 1];
   const lastProfile = last && profiles.find((p) => p.id === last.profile);
-  const profile = last ? last.profile : 'vivaafrika-hmh7-mk3-13ch-qlc';
+  const profile = last ? last.profile : 'vivaafrika-hmh7-mk3-14ch';
   const address = last && lastProfile ? Number(last.address) + lastProfile.channels : 1;
-  patchDraft.push({ id: `fx-${Date.now().toString(36)}`, name: `Light ${patchDraft.length + 1}`, profile, address });
+  let n = 1;
+  while (patchDraft.some((f) => f.id === `hmh${n}`)) n++;
+  patchDraft.push({ id: `hmh${n}`, name: `Moving Head ${n}`, profile, address });
   renderPatch();
 };
 $('#savePatch').onclick = async () => {
@@ -711,9 +713,9 @@ $('#savePatch').onclick = async () => {
 // light is set to which address, then turns what you found into the patch.
 const finder = {
   active: false,
-  mode: safeStorage('get', 'findMode') || 'vivaafrika-hmh7-mk3-13ch-qlc',
+  mode: safeStorage('get', 'findMode') || 'vivaafrika-hmh7-mk3-14ch',
   address: 1,
-  found: [], // [{ address, profile }]
+  found: (() => { try { return JSON.parse(safeStorage('get', 'findFound') || '[]'); } catch { return []; } })(), // [{ address, profile }]
   keepAlive: null,
   autoTimer: null,
 };
@@ -769,6 +771,7 @@ function renderFinder() {
   $('#findNext').textContent = `Next (${dAddr(Math.min(maxAddr(), finder.address + ch))})`;
   $$('#findMode [data-mode]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === finder.mode)));
   finder.found.sort((a, b) => a.address - b.address);
+  safeStorage('set', 'findFound', JSON.stringify(finder.found));
   $('#foundList').innerHTML = finder.found.map((f, i) => `<li><b>Light ${i + 1}</b><small>address ${dAddr(f.address)}, ${profileOf(f.profile).channels}-channel</small>
     <button data-unfind="${i}">Remove</button></li>`).join('') ||
     '<li class="empty">None yet. Step through the addresses and press <i>A light came on</i> when one lights up.</li>';
@@ -804,10 +807,12 @@ $('#findReset').onclick = () => { finder.found = []; renderFinder(); };
 $('#findApply').onclick = async () => {
   const list = [...finder.found].sort((a, b) => a.address - b.address);
   const summary = list.map((f) => dAddr(f.address)).join(', ');
-  if (!confirm(`Set up ${list.length} light(s) at ${summary}? This replaces the current lights list. Saved songs and looks are kept.`)) return;
-  // Reuse existing ids in order, so saved songs and looks still point at the same lights.
+  const losing = state.fixtures.length - list.length;
+  const warn = losing > 0 ? `\n\nYou have ${state.fixtures.length} lights now, so ${losing} will be removed. Find the others first if you have more lights.` : '';
+  if (!confirm(`Set up ${list.length} light${list.length === 1 ? '' : 's'} at ${summary}?${warn}\n\nSaved songs and looks are kept.`)) return;
+  // Lights are always hmh1, hmh2, hmh3… in stage order, the ids songs and looks are saved under.
   const fixtures = list.map((f, i) => ({
-    id: (state.fixtures[i] && state.fixtures[i].id) || `fx-${Date.now().toString(36)}-${i}`,
+    id: `hmh${i + 1}`,
     name: `Moving Head ${i + 1}`,
     profile: f.profile,
     address: f.address,
@@ -815,7 +820,7 @@ $('#findApply').onclick = async () => {
   const msg = $('#findMsg');
   try {
     await api('PUT', '/api/patch', { fixtures });
-    msg.textContent = 'Lights saved.'; msg.className = 'msg ok';
+    msg.textContent = `Saved ${fixtures.length} light${fixtures.length === 1 ? '' : 's'}: ${summary}.`; msg.className = 'msg ok';
   } catch (err) {
     msg.textContent = (err.problems || [err.message]).join('. '); msg.className = 'msg err';
   }

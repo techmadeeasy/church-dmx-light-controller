@@ -42,9 +42,9 @@ function degreesTo16(deg, maxDeg) {
 }
 
 const PROFILES = {
-  // The layout our church's lights actually answer to, copied from the QLC+ fixture that
-  // worked in QLC+ (Sunday service workspace). Differs from the printed manual's 14ch table:
-  // 13 channels, brightness on CH2, no strobe or reset channel. Lights sit at 1, 14, 27.
+  // The fixture definition from the church's old QLC+ workspace (patched there at 1, 14, 27).
+  // Kept as an option, but Find my lights showed our lights follow the manual's 14ch table
+  // below, at d001, d017, d033.
   //   1 pan | 2 dimmer | 3 tilt | 4 pan fine | 5 tilt fine | 6 pan/tilt speed
   //   7 red | 8 green | 9 blue | 10 white | 11 colour macro | 12-13 no function
   'vivaafrika-hmh7-mk3-13ch-qlc': {

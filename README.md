@@ -53,17 +53,17 @@ Keep the black window open while you use the lights. Closing it stops the contro
 5. The status at the top left should turn green and say **Lights connected** with the adapter's name. It only turns green when the adapter actually answers (Art-Net ArtPoll). Amber **No lighting interface found** means the app is sending but nothing replied.
 
 ### 6. Set up the lights (Viva Afrika HMH-7 MKIII)
-Our lights answer to a **13-channel** layout (the one set up in QLC+, which differs from the 14-channel table in the printed manual): 1 pan, 2 brightness, 3 tilt, 4 pan fine, 5 tilt fine, 6 move speed, 7–10 red/green/blue/white, 11 colour effects, 12–13 unused. In the app this is the type **Viva Afrika HMH-7 MKIII (13ch, as in QLC+)**, 13 addresses per light. The default setup expects 3 lights:
+On each light, use its menu buttons to set **14CH** (14-channel mode) and its DMX address. The default setup expects 3 lights:
 
 | Light | Address on display |
 |---|---|
 | Moving Head 1 | `d001` |
-| Moving Head 2 | `d014` |
-| Moving Head 3 | `d027` |
+| Moving Head 2 | `d017` |
+| Moving Head 3 | `d033` |
 
 For more or fewer lights, or different addresses, use **Setup → Lights & addresses** and click **Save lights**.
 
-**Not sure what address a light is on?** Open **Setup → Find my lights**. It lights one address at a time and keeps the rest dark, so you can see which light answers where. Press **A light came on** for each one, then **Use these as my lights**. If several lights come on together they share an address; if a light never comes on, it is in slave/auto mode or not getting signal (see the tips on that page). Each 14-channel light uses 14 addresses, so the next light starts 14 higher.
+**Not sure what address a light is on?** Open **Setup → Find my lights**. It lights one address at a time and keeps the rest dark, so you can see which light answers where. Press **A light came on** for each one, then **Use these as my lights**. Find all your lights before saving: the list you save replaces the current lights. If several lights come on together they share an address; if a light never comes on, it is in slave/auto mode or not getting signal (see the tips on that page).
 
 Daisy-chain the DMX cables from the adapter through each light, and put a 120 Ω terminator in the last light's DMX output if you have one.
 
