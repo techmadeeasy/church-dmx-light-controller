@@ -12,14 +12,14 @@ const SNAP_FIELDS = new Set(['strobe', 'colorMacro', 'autoProgram']); // never f
 const NUMERIC_FIELDS = Object.keys(DEFAULT_STATE);
 
 function defaultShow() {
-  // 4 moving heads in 14-channel mode, addressed back to back.
-  const fixtures = [1, 2, 3, 4].map((n) => ({
+  // 3 moving heads in 14-channel mode, addressed back to back (1, 15, 29).
+  const fixtures = [1, 2, 3].map((n) => ({
     id: `hmh${n}`,
     name: `Moving Head ${n}`,
     profile: 'vivaafrika-hmh7-mk3-14ch',
     address: 1 + (n - 1) * 14,
   }));
-  return { version: 1, fixtures, scenes: [] };
+  return { version: 1, fixtures, scenes: [], setlist: [] };
 }
 
 class Show extends EventEmitter {
@@ -33,10 +33,14 @@ class Show extends EventEmitter {
     this.fixtures = [];
     this.states = new Map(); // fixtureId -> state
     this.scenes = [];
+    this.setlist = []; // scene ids of today's songs, in order
     this.fades = new Map(); // fixtureId -> { from, to, start, duration }
     this.blackout = false;
     this.grandMaster = 100;
     this.channelOverrides = new Map(); // channel(1-512) -> value, used by the channel test tool
+    // "Find my lights": when set, only one address block is lit, everything else is dark.
+    this.identify = null; // { address, profile, expiresAt }
+    this._identifyTimer = null;
     this._saveTimer = null;
     this._fadeTimer = null;
   }
@@ -63,12 +67,13 @@ class Show extends EventEmitter {
     }
     this.fixtures = (data.fixtures || []).filter((f) => PROFILES[f.profile]);
     this.scenes = data.scenes || [];
+    this.setlist = (data.setlist || []).filter((id) => this.scenes.some((sc) => sc.id === id));
     for (const f of this.fixtures) this.states.set(f.id, { ...DEFAULT_STATE });
     this.render();
   }
 
   toJSON() {
-    return { version: 1, fixtures: this.fixtures, scenes: this.scenes };
+    return { version: 1, fixtures: this.fixtures, scenes: this.scenes, setlist: this.setlist };
   }
 
   scheduleSave() {
@@ -141,6 +146,7 @@ class Show extends EventEmitter {
       this.fades.delete(id);
       Object.assign(this.states.get(id), clean);
     }
+    if (ids.length) this.activeSceneId = null; // the stage no longer matches a saved look
     this.log.debug('Fixtures changed', { ids, changes: clean });
     this.render();
   }
@@ -175,6 +181,47 @@ class Show extends EventEmitter {
     this.render();
   }
 
+  /**
+   * Find my lights: light ONLY the block starting at `address`, as if a light of type
+   * `profileId` were there (full white, pointing to the centre). Every other channel is 0,
+   * so whichever light comes on is the one set to that address. Ignores master and blackout.
+   * Ends by itself after ttlMs unless renewed, so a closed browser never leaves the stage dark.
+   */
+  setIdentify(address, profileId, ttlMs = 30000) {
+    const profile = PROFILES[profileId];
+    const a = Number(address);
+    if (!profile) {
+      const err = new Error(`Unknown fixture profile "${profileId}"`);
+      err.status = 400;
+      throw err;
+    }
+    if (!Number.isInteger(a) || a < 1 || a + profile.channels - 1 > 512) {
+      const err = new Error(`Address must be 1-${513 - profile.channels} for ${profile.name}`);
+      err.status = 400;
+      throw err;
+    }
+    const isNew = !this.identify || this.identify.address !== a || this.identify.profile !== profileId;
+    this.identify = { address: a, profile: profileId, expiresAt: this.now() + ttlMs };
+    clearTimeout(this._identifyTimer);
+    this._identifyTimer = setTimeout(() => {
+      this.log.info('Find my lights timed out; lights restored');
+      this.clearIdentify();
+    }, ttlMs);
+    if (this._identifyTimer.unref) this._identifyTimer.unref();
+    if (isNew) {
+      this.log.info('Find my lights', { address: a, profile: profileId });
+      this.render();
+    }
+  }
+
+  clearIdentify() {
+    clearTimeout(this._identifyTimer);
+    this._identifyTimer = null;
+    if (!this.identify) return;
+    this.identify = null;
+    this.render();
+  }
+
   /** Send the fixture's reset value for a moment. The fixture needs it held ~2 s. */
   resetFixture(id) {
     this._requireFixture(id);
@@ -192,7 +239,11 @@ class Show extends EventEmitter {
   }
 
   // ---------- scenes ----------
-  saveScene(name, ids = null) {
+  /**
+   * Save the stage as a scene. kind 'song' marks it as a worship song look.
+   * addToSetlist appends it to today's songs. Returns the scene.
+   */
+  saveScene(name, ids = null, { kind, addToSetlist = false } = {}) {
     if (!name || typeof name !== 'string') {
       const err = new Error('Scene needs a name');
       err.status = 400;
@@ -205,14 +256,40 @@ class Show extends EventEmitter {
       states[id] = { ...this._targetState(id) };
     }
     const existing = this.scenes.find((s) => s.name === name);
+    let scene = existing;
     if (existing) {
       existing.states = states;
+      if (kind) existing.kind = kind;
       existing.updatedAt = new Date().toISOString();
       this.log.info('Scene updated', { name });
     } else {
-      this.scenes.push({ id: `scene-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`, name, states, createdAt: new Date().toISOString() });
+      scene = { id: `scene-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`, name, states, createdAt: new Date().toISOString() };
+      if (kind) scene.kind = kind;
+      this.scenes.push(scene);
       this.log.info('Scene saved', { name, fixtures: include.length });
     }
+    if (addToSetlist && !this.setlist.includes(scene.id)) this.setlist.push(scene.id);
+    this.scheduleSave();
+    this.emit('change');
+    return scene;
+  }
+
+  /** Set today's songs: an ordered list of scene ids. */
+  setSetlist(ids) {
+    if (!Array.isArray(ids)) {
+      const err = new Error('Setlist must be a list of scene ids');
+      err.status = 400;
+      throw err;
+    }
+    for (const id of ids) {
+      if (!this.scenes.some((sc) => sc.id === id)) {
+        const err = new Error(`Unknown scene "${id}"`);
+        err.status = 404;
+        throw err;
+      }
+    }
+    this.setlist = [...new Set(ids)];
+    this.log.info('Setlist updated', { songs: this.setlist.length });
     this.scheduleSave();
     this.emit('change');
   }
@@ -220,6 +297,7 @@ class Show extends EventEmitter {
   deleteScene(id) {
     const before = this.scenes.length;
     this.scenes = this.scenes.filter((s) => s.id !== id);
+    this.setlist = this.setlist.filter((sid) => sid !== id);
     if (before === this.scenes.length) {
       const err = new Error(`Unknown scene "${id}"`);
       err.status = 404;
@@ -253,6 +331,7 @@ class Show extends EventEmitter {
       }
     }
     if (skipped) this.log.warn('Scene refers to fixtures no longer patched', { scene: scene.name, skipped });
+    this.activeSceneId = id;
     this.log.info('Scene recalled', { name: scene.name, fadeMs: duration });
     if (duration > 0) this._ensureFadeTimer();
     this.render();
@@ -289,6 +368,7 @@ class Show extends EventEmitter {
   }
 
   stop() {
+    clearTimeout(this._identifyTimer);
     if (this._fadeTimer) clearInterval(this._fadeTimer);
     this._fadeTimer = null;
     this.saveNow();
@@ -297,6 +377,16 @@ class Show extends EventEmitter {
   // ---------- output ----------
   render() {
     const u = new Uint8Array(512);
+    if (this.identify) {
+      const { address, profile } = this.identify;
+      const values = getProfile(profile).encode({
+        ...DEFAULT_STATE, intensity: 100, red: 255, green: 255, blue: 255, white: 255,
+      });
+      values.forEach((v, i) => { u[address - 1 + i] = v; });
+      this.universe = u;
+      this.emit('change');
+      return;
+    }
     const master = this.blackout ? 0 : this.grandMaster / 100;
     for (const f of this.fixtures) {
       const state = this.states.get(f.id);
@@ -322,7 +412,17 @@ class Show extends EventEmitter {
         state: this.states.get(f.id),
         fading: this.fades.has(f.id),
       })),
-      scenes: this.scenes.map((s) => ({ id: s.id, name: s.name, fixtureCount: Object.keys(s.states).length })),
+      scenes: this.scenes.map((s) => ({
+        id: s.id, name: s.name, kind: s.kind || 'look', fixtureCount: Object.keys(s.states).length,
+        // Colours of the look, so the UI can show what it will look like before you press it.
+        preview: this.fixtures.filter((f) => s.states[f.id]).slice(0, 8).map((f) => s.states[f.id]).map((st) => {
+          const v = { ...DEFAULT_STATE, ...st };
+          return { red: v.red, green: v.green, blue: v.blue, white: v.white, intensity: v.intensity };
+        }),
+      })),
+      activeSceneId: this.activeSceneId || null,
+      setlist: this.setlist,
+      identify: this.identify ? { address: this.identify.address, profile: this.identify.profile } : null,
       blackout: this.blackout,
       grandMaster: this.grandMaster,
       overrides: Object.fromEntries(this.channelOverrides),

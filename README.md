@@ -48,23 +48,24 @@ Keep the black window open while you use the lights. Closing it stops the contro
 ### 5. Connect the Art-Net adapter
 1. Plug the Art-Net adapter into the PC's network port, or into the same network switch as the PC.
 2. Find the adapter's IP address in its manual or on its label. It often starts with `2.` or `10.`, or it is on your normal network (`192.168.x.x`).
-3. The PC must be on the **same subnet** as the adapter. In the app, **Settings** lists the PC's IP addresses so you can compare. If they don't match, set a fixed IP on the PC's network adapter (Windows Settings → Network → Ethernet → IP assignment → Edit → Manual), for example adapter `2.0.0.10` → PC `2.0.0.1`, subnet mask `255.0.0.0`.
-4. In the app go to **Settings**, enter the adapter's IP and its **universe** (usually `0`), and click **Apply**. To test, you can also use `255.255.255.255`, which sends to every device on the network.
-5. The **Art-Net** pill in the top bar should turn green and show about `40/s`.
+3. The PC must be on the **same subnet** as the adapter. In the app, **Setup (gear icon) → Output & connection** lists the PC's IP addresses so you can compare. If they don't match, set a fixed IP on the PC's network adapter (Windows Settings → Network → Ethernet → IP assignment → Edit → Manual), for example adapter `2.0.0.10` → PC `2.0.0.1`, subnet mask `255.0.0.0`.
+4. In the app open **Setup (gear icon) → Output & connection**. Adapters that answer appear under **Interfaces found on the network**; click **Send to this one**. Or type the adapter's IP and **universe** (usually `0`) and click **Apply**. To test, you can also use `255.255.255.255`, which sends to every device on the network.
+5. The status at the top left should turn green and say **Lights connected** with the adapter's name. It only turns green when the adapter actually answers (Art-Net ArtPoll). Amber **No lighting interface found** means the app is sending but nothing replied.
 
 ### 6. Set up the lights (Viva Afrika HMH-7 MKIII)
 On each light, use its menu buttons to:
 - set **14-channel mode**
-- set the DMX address. The default setup expects 4 lights:
+- set the DMX address. The default setup expects 3 lights:
 
 | Light | Address on display |
 |---|---|
 | Moving Head 1 | `d001` |
 | Moving Head 2 | `d015` |
 | Moving Head 3 | `d029` |
-| Moving Head 4 | `d043` |
 
-For more or fewer lights, or different addresses, use the **Patch** tab and click **Save patch**. Each 14-channel light uses 14 addresses, so the next light starts 14 higher.
+For more or fewer lights, or different addresses, use **Setup → Lights & addresses** and click **Save lights**.
+
+**Not sure what address a light is on?** Open **Setup → Find my lights**. It lights one address at a time and keeps the rest dark, so you can see which light answers where. Press **A light came on** for each one, then **Use these as my lights**. If several lights come on together they share an address; if a light never comes on, it is in slave/auto mode or not getting signal (see the tips on that page). Each 14-channel light uses 14 addresses, so the next light starts 14 higher.
 
 Daisy-chain the DMX cables from the adapter through each light, and put a 120 Ω terminator in the last light's DMX output if you have one.
 
@@ -74,10 +75,14 @@ Daisy-chain the DMX cables from the adapter through each light, and put a 120 Ω
 Double-click **`update.bat`**. Your lights setup, scenes and settings are kept, because they live in the `data` folder, which updates never touch.
 
 ## Using it
-- **Live**: tap lights to select them (tap again to deselect, or use **All**). Then set intensity, colour, white, position (drag on the pad), move speed and strobe. The built-in auto and sound-to-light programs are here too.
-- **Scenes**: set up a look, type a name (for example "Worship") and press **Save**. Tap a scene to bring it back, fading over the number of seconds in **Fade**. Saving with the same name updates the scene.
-- **Master** fader dims everything. **BLACKOUT**, or the **B** key, turns all lights off instantly and back on.
-- **From a phone or tablet**: connect it to the same Wi-Fi or network as the PC and open the address shown under **Settings → This computer's network**, for example `http://192.168.1.20:3000`.
+- **Today's songs**: one look per worship song, in running order. Tap a song, or press **Next** (or the **Space** key) to go to the next one. Keys **1** to **9** play songs by number. Looks fade over the time chosen in **Fade** (Snap, 2s, 5s, 10s).
+- **Building a song**: set the lights, press **Save as song** and type the song's name. It is added to today's list. **Edit** lets you reorder today's songs, update or remove one, and add songs saved on earlier weeks. Removing a song from today keeps it saved.
+- **Other looks**: big buttons for moments that are not songs (walk-in, preaching, altar call). Each button shows the look's colours.
+- **Adjust lights**: tap lights to select them (or **Select all**), then set brightness and colour. **More controls** holds white, strobe, position, move speed, built-in programs, colour effects and reset.
+- **Save as look** saves what every light is doing now as an other look. **Edit** on the Other looks heading lets you update or delete them.
+- **Master** dims everything. **Blackout**, or the **B** key, turns all lights off instantly and back on.
+- **Setup** (gear icon, top right) holds everything technical: output & connection, lights & addresses, channel test and logs.
+- **From a phone or tablet**: connect it to the same Wi-Fi or network as the PC and open the address shown under **Setup → Output & connection → This computer**, for example `http://192.168.1.20:3000`.
 
 ---
 
@@ -87,13 +92,14 @@ Double-click **`update.bat`**. Your lights setup, scenes and settings are kept, 
 |---|---|
 | Browser says "can't connect" | Is the black `start.bat` window still open? If it closed, run it again and read any error it shows. |
 | "Port 3000 is already in use" | The controller is already running in another window. Close the other one. |
-| Art-Net pill is **red** | Hover over it or open the **Logs** tab. The error includes a hint, such as wrong subnet, unplugged cable or firewall. |
-| Art-Net pill is green but lights don't move | Open **DMX Monitor**. If the numbers change when you move faders, the app is fine: check the light's address and channel mode, the DMX cables, and the adapter's universe setting. |
-| Only some lights work | The addresses on the lights don't match the **Patch** tab, or two lights overlap. |
+| Status is **red** | Click it for steps, or open **Setup → Logs & help**. The error includes a hint, such as wrong subnet, unplugged cable or firewall. |
+| Status is **amber**: "No lighting interface found" | The app is sending but no adapter answered. Check the adapter's power and cable, and its IP under **Setup → Output & connection**. If another lighting program (QLC+) is open on the same PC, close it: it holds the Art-Net port. A few very basic adapters never answer; if the lights still work, that is fine. |
+| Status is green but lights don't move | Open **Setup → Channel test**. If the numbers change when you move faders, the app is fine: check the light's address and channel mode, the DMX cables, and the adapter's universe setting. |
+| Only some lights work | Use **Setup → Find my lights** to see each light's real address. Otherwise the addresses on the lights don't match **Setup → Lights & addresses**, or two lights overlap. |
 | Phone can't connect | It must be on the same network as the PC, and Windows Firewall must allow Node.js on **Private** networks. The PC's network should be set to Private, not Public. |
-| Light acts strangely | Select it and click **Reset fixture** under Built-in programs. The motors re-home in a few seconds. |
+| Light acts strangely | Select it and click **Reset selected lights** under More controls. The motors re-home in a few seconds. |
 
-**Reporting a problem:** open the **Logs** tab → **Download diagnostics** and send that file. It contains settings, network adapters, the patch, the current DMX output and the last 500 log lines. Log files are also saved in the `logs` folder, one file per day.
+**Reporting a problem:** open **Setup → Logs & help → Download diagnostics** and send that file. It contains settings, network adapters, the patch, the current DMX output and the last 500 log lines. Log files are also saved in the `logs` folder, one file per day.
 
 **Check whether Art-Net is reaching the network:** on another computer on the lighting network, run `npm run monitor` in the app folder. It prints every Art-Net frame it hears. Close other lighting software first.
 

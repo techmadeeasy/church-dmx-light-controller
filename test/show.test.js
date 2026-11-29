@@ -16,9 +16,9 @@ function makeShow(opts = {}) {
   return { show, logger };
 }
 
-test('default show has 4 HMH-7 fixtures at 1, 15, 29, 43', () => {
+test('default show has 3 HMH-7 fixtures at 1, 15, 29', () => {
   const { show } = makeShow();
-  assert.deepEqual(show.fixtures.map((f) => f.address), [1, 15, 29, 43]);
+  assert.deepEqual(show.fixtures.map((f) => f.address), [1, 15, 29]);
   assert.ok(show.universe.every((v, i) => i % 14 === 5 ? v === 0 : true), 'all dimmers start at 0');
 });
 
@@ -95,7 +95,7 @@ test('patch with overlaps is rejected and keeps the old patch', () => {
   const { show } = makeShow();
   const p = 'vivaafrika-hmh7-mk3-14ch';
   assert.throws(() => show.setPatch([{ id: 'a', name: 'A', profile: p, address: 1 }, { id: 'b', name: 'B', profile: p, address: 2 }]), (e) => e.status === 400 && e.problems.length === 1);
-  assert.equal(show.fixtures.length, 4);
+  assert.equal(show.fixtures.length, 3);
 });
 
 test('show persists to disk and reloads', () => {
@@ -116,8 +116,65 @@ test('corrupt show file is kept as a backup and defaults are used', () => {
   const logger = createLogger({ console: false, logDir: null });
   const s = new Show({ logger, filePath: file });
   s.load();
-  assert.equal(s.fixtures.length, 4);
+  assert.equal(s.fixtures.length, 3);
   const backups = fs.readdirSync(path.dirname(file)).filter((f) => f.includes('.corrupt-'));
   assert.equal(backups.length, 1);
   assert.equal(logger.recent(10, 'error').length, 1);
+});
+
+test('song looks and today\'s setlist: save, order, persist, delete', () => {
+  const file = tmpFile();
+  const { show } = makeShow({ filePath: file });
+  show.setFixtures(['hmh1'], { intensity: 80, red: 255, green: 120, blue: 0 });
+  const a = show.saveScene('Glorious in all your ways', null, { kind: 'song', addToSetlist: true });
+  const b = show.saveScene('Your word is truth and life', null, { kind: 'song', addToSetlist: true });
+  show.saveScene('Preaching');
+  let snap = show.snapshot();
+  assert.deepEqual(snap.setlist, [a.id, b.id]);
+  assert.equal(snap.scenes.find((s) => s.id === a.id).kind, 'song');
+  assert.equal(snap.scenes.find((s) => s.name === 'Preaching').kind, 'look');
+  assert.equal(snap.scenes[0].preview.length, 3, 'preview only covers patched lights');
+
+  // Re-saving a song does not add it twice; reorder works; unknown ids are rejected.
+  show.saveScene('Glorious in all your ways', null, { kind: 'song', addToSetlist: true });
+  show.setSetlist([b.id, a.id]);
+  assert.deepEqual(show.setlist, [b.id, a.id]);
+  assert.throws(() => show.setSetlist(['nope']), (e) => e.status === 404);
+
+  show.saveNow();
+  const { show: again } = makeShow({ filePath: file });
+  assert.deepEqual(again.setlist, [b.id, a.id]);
+
+  again.deleteScene(b.id);
+  assert.deepEqual(again.setlist, [a.id], 'deleting a song removes it from today');
+});
+
+test('find my lights: only the probed address block is lit, then everything comes back', async () => {
+  const { show } = makeShow();
+  show.setFixtures(['hmh1', 'hmh2', 'hmh3'], { intensity: 50 });
+  show.setBlackout(true);
+  show.setIdentify(15, 'vivaafrika-hmh7-mk3-14ch');
+  const u = show.universe;
+  assert.equal(u[15 - 1 + 5], 255, 'dimmer of the block at 15 is full, even in blackout');
+  assert.equal(u[15 - 1 + 9], 255, 'white is full');
+  assert.equal(u[1 - 1 + 5], 0, 'light at 1 is dark');
+  assert.equal(u[29 - 1 + 5], 0, 'light at 29 is dark');
+  assert.equal(show.snapshot().identify.address, 15);
+
+  // 9-channel probe uses the 9-channel layout (dimmer on the 3rd channel).
+  show.setIdentify(20, 'vivaafrika-hmh7-mk3-9ch');
+  assert.equal(show.universe[20 - 1 + 2], 255);
+
+  assert.throws(() => show.setIdentify(510, 'vivaafrika-hmh7-mk3-14ch'), (e) => e.status === 400);
+
+  show.clearIdentify();
+  assert.equal(show.snapshot().identify, null);
+  show.setBlackout(false);
+  assert.ok(show.universe[5] > 8, 'normal output restored');
+
+  // Times out by itself if the browser goes away.
+  show.setIdentify(1, 'vivaafrika-hmh7-mk3-14ch', 20);
+  await new Promise((r) => setTimeout(r, 60));
+  assert.equal(show.identify, null);
+  show.stop();
 });

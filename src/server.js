@@ -91,6 +91,9 @@ function createApp(options = {}) {
     getData: () => show.universe,
     logger: logger.forComponent('artnet'),
     createSocket: options.createSocket,
+    listenPort: options.artnetListenPort,
+    // Poll every adapter's subnet too, so a node is found even if the saved IP is wrong.
+    getPollTargets: () => subnetBroadcasts(),
   });
 
   function saveConfig() {
@@ -109,7 +112,9 @@ function createApp(options = {}) {
       platform: `${process.platform} ${os.release()}`,
       startedAt: startedAt.toISOString(),
       uptimeSec: Math.round((Date.now() - startedAt) / 1000),
-      artnet: { ...config.artnet, ...artnet.stats, running: !!artnet.socket },
+      // `running` only means our UDP socket is open. Use `connection.state` to know
+      // whether a real Art-Net node is actually answering.
+      artnet: { ...config.artnet, ...artnet.stats, running: !!artnet.socket, connection: artnet.connection() },
       wsClients: wss ? wss.clients.size : 0,
     };
   }
@@ -117,6 +122,14 @@ function createApp(options = {}) {
   function networkInterfaces() {
     return Object.entries(os.networkInterfaces()).flatMap(([name, addrs]) =>
       addrs.filter((a) => a.family === 'IPv4').map((a) => ({ name, address: a.address, netmask: a.netmask, internal: a.internal })));
+  }
+
+  function subnetBroadcasts() {
+    return networkInterfaces().filter((n) => !n.internal && n.netmask).map((n) => {
+      const ip = n.address.split('.').map(Number);
+      const mask = n.netmask.split('.').map(Number);
+      return ip.map((b, i) => (b | (~mask[i] & 255))).join('.');
+    });
   }
 
   // ---------- routes ----------
@@ -158,7 +171,13 @@ function createApp(options = {}) {
     ['POST', /^\/api\/fixtures\/([^/]+)\/reset$/, (req, url, body, m) => { show.resetFixture(decodeURIComponent(m[1])); return { ok: true }; }],
     ['POST', /^\/api\/blackout$/, (req, url, body) => { show.setBlackout(body.on); return { blackout: show.blackout }; }],
     ['POST', /^\/api\/grandmaster$/, (req, url, body) => { show.setGrandMaster(body.value); return { grandMaster: show.grandMaster }; }],
-    ['POST', /^\/api\/scenes$/, (req, url, body) => { show.saveScene(body.name, body.ids); return show.snapshot().scenes; }],
+    ['POST', /^\/api\/scenes$/, (req, url, body) => {
+      show.saveScene(body.name, body.ids, { kind: body.kind === 'song' ? 'song' : body.kind === 'look' ? 'look' : undefined, addToSetlist: !!body.addToSetlist });
+      return show.snapshot().scenes;
+    }],
+    ['POST', /^\/api\/identify$/, (req, url, body) => { show.setIdentify(body.address, body.profile); return { identify: show.snapshot().identify }; }],
+    ['DELETE', /^\/api\/identify$/, () => { show.clearIdentify(); return { identify: null }; }],
+    ['PUT', /^\/api\/setlist$/, (req, url, body) => { show.setSetlist(body.ids); return { setlist: show.setlist }; }],
     ['DELETE', /^\/api\/scenes\/([^/]+)$/, (req, url, body, m) => { show.deleteScene(decodeURIComponent(m[1])); return { ok: true }; }],
     ['POST', /^\/api\/scenes\/([^/]+)\/recall$/, (req, url, body, m) => { show.recallScene(decodeURIComponent(m[1]), body.fadeMs); return { ok: true }; }],
     ['POST', /^\/api\/channel$/, (req, url, body) => { show.setChannelOverride(body.channel, body.value); return { ok: true }; }],

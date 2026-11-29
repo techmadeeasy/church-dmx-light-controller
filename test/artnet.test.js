@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('events');
-const { buildArtDmx, parseArtDmx, ArtNetSender } = require('../src/artnet');
+const { buildArtDmx, parseArtDmx, ArtNetSender, buildArtPoll, buildArtPollReply, parseArtPollReply } = require('../src/artnet');
 const { createLogger } = require('../src/logger');
 
 const quietLogger = () => createLogger({ console: false, logDir: null });
@@ -48,7 +48,7 @@ test('parse round-trips build', () => {
 function fakeSocket({ failWith } = {}) {
   const s = new EventEmitter();
   s.sent = [];
-  s.bind = (cb) => setImmediate(cb);
+  s.bind = (...args) => setImmediate(args.find((a) => typeof a === 'function'));
   s.setBroadcast = () => {};
   s.send = (buf, port, host, cb) => { s.sent.push({ buf, port, host }); setImmediate(() => cb(failWith || null)); };
   s.close = (cb) => cb();
@@ -84,4 +84,52 @@ test('send errors are counted, logged once with a hint, not spammed', async () =
   const errors = logger.recent(100, 'error');
   assert.equal(errors.length, 1, 'only one error log line for a burst');
   assert.match(errors[0].data.hint, /subnet/);
+});
+
+test('ArtPoll / ArtPollReply round trip', () => {
+  const poll = buildArtPoll();
+  assert.equal(poll.subarray(0, 8).toString('ascii'), 'Art-Net\0');
+  assert.equal(poll.readUInt16LE(8), 0x2000);
+  const r = parseArtPollReply(buildArtPollReply({ ip: '2.0.0.10', shortName: 'eDMX1', longName: 'DMXking eDMX1 PRO' }));
+  assert.equal(r.ip, '2.0.0.10');
+  assert.equal(r.shortName, 'eDMX1');
+  assert.equal(r.longName, 'DMXking eDMX1 PRO');
+  assert.equal(parseArtPollReply(poll), null);
+});
+
+test('an open socket is NOT reported as connected; only a node reply is', async () => {
+  const sock = fakeSocket();
+  const sender = new ArtNetSender({ host: '2.0.0.10', getData: () => new Uint8Array(512), logger: quietLogger(), createSocket: () => sock });
+  await sender.start();
+  sender.sendNow();
+  await new Promise((r) => setImmediate(r));
+  assert.equal(sender.stats.packetsSent, 1, 'packets "sent" fine even though nobody is listening');
+  assert.equal(sender.connection().state, 'searching');
+
+  sender.poll();
+  assert.ok(sock.sent.some((p) => p.buf.readUInt16LE(8) === 0x2000), 'ArtPoll was sent');
+
+  // A node at another IP answers: found, but not the one we are sending to.
+  sock.emit('message', buildArtPollReply({ ip: '2.0.0.99', shortName: 'Other' }), { address: '2.0.0.99', port: 6454 });
+  assert.equal(sender.connection().state, 'elsewhere');
+
+  sock.emit('message', buildArtPollReply({ ip: '2.0.0.10', shortName: 'Stage' }), { address: '2.0.0.10', port: 6454 });
+  const c = sender.connection();
+  assert.equal(c.state, 'connected');
+  assert.equal(c.node.shortName, 'Stage');
+
+  // Node goes quiet: after the timeout it is no longer connected.
+  assert.equal(sender.connection(Date.now() + 11000).state, 'searching');
+  await sender.stop();
+  assert.equal(sender.connection().state, 'stopped');
+});
+
+test('broadcast output counts any replying node as connected', async () => {
+  const sock = fakeSocket();
+  const sender = new ArtNetSender({ host: '255.255.255.255', getData: () => new Uint8Array(512), logger: quietLogger(), createSocket: () => sock });
+  await sender.start();
+  assert.equal(sender.connection().state, 'searching');
+  sock.emit('message', buildArtPollReply({ ip: '10.0.0.5' }), { address: '10.0.0.5', port: 6454 });
+  assert.equal(sender.connection().state, 'connected');
+  await sender.stop();
 });
