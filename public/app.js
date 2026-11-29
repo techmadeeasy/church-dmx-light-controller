@@ -183,8 +183,15 @@ function renderAll() {
     if (currentSection() === 'lights' && !patchDirty && savedPatchKey() !== patchLoadedFrom) loadPatchDraft();
     return;
   }
-  renderSongs();
-  renderLooks();
+  // Only rebuild the song and look buttons when they really change. During a fade the
+  // show updates ~20 times a second; rebuilding buttons that often swallows taps
+  // (the button under your finger is replaced before you lift it).
+  const listsKey = JSON.stringify([state.scenes, state.setlist, state.activeSceneId, editingSongs, editingLooks]);
+  if (listsKey !== renderAll.listsKey) {
+    renderAll.listsKey = listsKey;
+    renderSongs();
+    renderLooks();
+  }
   renderFixtures();
   renderFx();
   renderControls();
@@ -382,14 +389,27 @@ $('#saveDialog').addEventListener('close', async () => {
 });
 
 // Fixtures (lights)
+const fxLevel = (f) => `${f.state.intensity > 0 ? `${Math.round(f.state.intensity)}%` : 'Off'}${f.state.strobe ? ', strobe' : ''}`;
 function renderFixtures() {
   const ids = new Set(state.fixtures.map((f) => f.id));
   for (const id of selected) if (!ids.has(id)) selected.delete(id);
+  // Same lights and selection: update colours and levels in place, keep the buttons.
+  const key = JSON.stringify([state.fixtures.map((f) => [f.id, f.name]), [...selected]]);
+  if (key === renderFixtures.key && $('#fixtureList').children.length) {
+    for (const f of state.fixtures) {
+      const btn = document.querySelector(`.fx[data-id="${CSS.escape(f.id)}"]`);
+      if (!btn) continue;
+      btn.querySelector('.lamp').setAttribute('style', lampStyle(f.live || f.state));
+      btn.querySelector('.lvl').textContent = fxLevel(f);
+    }
+    return;
+  }
+  renderFixtures.key = key;
   $('#fixtureList').innerHTML = state.fixtures.map((f) => `
     <button class="fx ${selected.has(f.id) ? 'selected' : ''}" data-id="${escapeHtml(f.id)}" aria-pressed="${selected.has(f.id)}">
       <span class="lamp" style="${lampStyle(f.live || f.state)}"></span>
       <span class="name">${escapeHtml(f.name)}</span>
-      <span class="lvl">${f.state.intensity > 0 ? `${Math.round(f.state.intensity)}%` : 'Off'}${f.state.strobe ? ', strobe' : ''}</span>
+      <span class="lvl">${fxLevel(f)}</span>
     </button>`).join('') || '<p class="fx-empty">No lights set up yet. Open Setup, then Lights &amp; addresses.</p>';
 }
 $('#fixtureList').addEventListener('click', (e) => {
