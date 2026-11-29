@@ -1,0 +1,197 @@
+{
+  "about": "Worship song looks. Added at startup to any show that does not already have a song with the same name. Edit songs in the app, not here.",
+  "songs": [
+    {
+      "name": "Glorious in all your ways",
+      "kind": "song",
+      "states": {
+        "hmh1": {
+          "intensity": 90,
+          "strobe": 0,
+          "red": 255,
+          "green": 140,
+          "blue": 0,
+          "white": 60,
+          "pan": 270,
+          "tilt": 135,
+          "speed": 0,
+          "colorMacro": 0,
+          "colorJumpSpeed": 0,
+          "autoProgram": 0
+        },
+        "hmh2": {
+          "intensity": 100,
+          "strobe": 0,
+          "red": 255,
+          "green": 150,
+          "blue": 60,
+          "white": 180,
+          "pan": 270,
+          "tilt": 135,
+          "speed": 0,
+          "colorMacro": 0,
+          "colorJumpSpeed": 0,
+          "autoProgram": 0
+        },
+        "hmh3": {
+          "intensity": 90,
+          "strobe": 0,
+          "red": 255,
+          "green": 140,
+          "blue": 0,
+          "white": 60,
+          "pan": 270,
+          "tilt": 135,
+          "speed": 0,
+          "colorMacro": 0,
+          "colorJumpSpeed": 0,
+          "autoProgram": 0
+        }
+      }
+    },
+    {
+      "name": "Your love is new every morning",
+      "kind": "song",
+      "states": {
+        "hmh1": {
+          "intensity": 75,
+          "strobe": 0,
+          "red": 255,
+          "green": 90,
+          "blue": 20,
+          "white": 40,
+          "pan": 270,
+          "tilt": 135,
+          "speed": 0,
+          "colorMacro": 0,
+          "colorJumpSpeed": 0,
+          "autoProgram": 0
+        },
+        "hmh2": {
+          "intensity": 65,
+          "strobe": 0,
+          "red": 255,
+          "green": 60,
+          "blue": 120,
+          "white": 30,
+          "pan": 270,
+          "tilt": 135,
+          "speed": 0,
+          "colorMacro": 0,
+          "colorJumpSpeed": 0,
+          "autoProgram": 0
+        },
+        "hmh3": {
+          "intensity": 75,
+          "strobe": 0,
+          "red": 255,
+          "green": 90,
+          "blue": 20,
+          "white": 40,
+          "pan": 270,
+          "tilt": 135,
+          "speed": 0,
+          "colorMacro": 0,
+          "colorJumpSpeed": 0,
+          "autoProgram": 0
+        }
+      }
+    },
+    {
+      "name": "I love you now and always",
+      "kind": "song",
+      "states": {
+        "hmh1": {
+          "intensity": 55,
+          "strobe": 0,
+          "red": 122,
+          "green": 0,
+          "blue": 255,
+          "white": 0,
+          "pan": 270,
+          "tilt": 135,
+          "speed": 0,
+          "colorMacro": 0,
+          "colorJumpSpeed": 0,
+          "autoProgram": 0
+        },
+        "hmh2": {
+          "intensity": 45,
+          "strobe": 0,
+          "red": 0,
+          "green": 48,
+          "blue": 255,
+          "white": 0,
+          "pan": 270,
+          "tilt": 135,
+          "speed": 0,
+          "colorMacro": 0,
+          "colorJumpSpeed": 0,
+          "autoProgram": 0
+        },
+        "hmh3": {
+          "intensity": 55,
+          "strobe": 0,
+          "red": 122,
+          "green": 0,
+          "blue": 255,
+          "white": 0,
+          "pan": 270,
+          "tilt": 135,
+          "speed": 0,
+          "colorMacro": 0,
+          "colorJumpSpeed": 0,
+          "autoProgram": 0
+        }
+      }
+    },
+    {
+      "name": "Your word is truth and life",
+      "kind": "song",
+      "states": {
+        "hmh1": {
+          "intensity": 80,
+          "strobe": 0,
+          "red": 0,
+          "green": 200,
+          "blue": 255,
+          "white": 40,
+          "pan": 270,
+          "tilt": 135,
+          "speed": 0,
+          "colorMacro": 0,
+          "colorJumpSpeed": 0,
+          "autoProgram": 0
+        },
+        "hmh2": {
+          "intensity": 100,
+          "strobe": 0,
+          "red": 255,
+          "green": 255,
+          "blue": 255,
+          "white": 255,
+          "pan": 270,
+          "tilt": 135,
+          "speed": 0,
+          "colorMacro": 0,
+          "colorJumpSpeed": 0,
+          "autoProgram": 0
+        },
+        "hmh3": {
+          "intensity": 80,
+          "strobe": 0,
+          "red": 0,
+          "green": 200,
+          "blue": 255,
+          "white": 40,
+          "pan": 270,
+          "tilt": 135,
+          "speed": 0,
+          "colorMacro": 0,
+          "colorJumpSpeed": 0,
+          "autoProgram": 0
+        }
+      }
+    }
+  ]
+}

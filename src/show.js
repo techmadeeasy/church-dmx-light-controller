@@ -23,8 +23,9 @@ function defaultShow() {
 }
 
 class Show extends EventEmitter {
-  constructor({ logger, filePath = null, tickMs = 25, now = () => Date.now() }) {
+  constructor({ logger, filePath = null, tickMs = 25, now = () => Date.now(), presetsFile = null }) {
     super();
+    this.presetsFile = presetsFile; // null = no presets (tests); server passes the real file
     this.log = logger;
     this.filePath = filePath;
     this.tickMs = tickMs;
@@ -68,8 +69,41 @@ class Show extends EventEmitter {
     this.fixtures = (data.fixtures || []).filter((f) => PROFILES[f.profile]);
     this.scenes = data.scenes || [];
     this.setlist = (data.setlist || []).filter((id) => this.scenes.some((sc) => sc.id === id));
+    this._mergePresetSongs();
     for (const f of this.fixtures) this.states.set(f.id, { ...DEFAULT_STATE });
     this.render();
+  }
+
+  /**
+   * Songs shipped in presets/songs.json (tracked in git, so updates bring them to every PC).
+   * Any song whose name is not in this show yet is added, and appended to today's songs.
+   * Songs already in the show are never overwritten, so local edits win.
+   */
+  _mergePresetSongs() {
+    const file = this.presetsFile;
+    if (!file || !fs.existsSync(file)) return;
+    let songs;
+    try {
+      songs = JSON.parse(fs.readFileSync(file, 'utf8')).songs || [];
+    } catch (err) {
+      this.log.warn('presets/songs.json is unreadable; skipping preset songs', { err });
+      return;
+    }
+    const added = [];
+    for (const song of songs) {
+      if (!song.name || !song.states || this.scenes.some((sc) => sc.name === song.name)) continue;
+      const scene = {
+        id: `scene-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`,
+        name: song.name, kind: 'song', states: song.states, createdAt: new Date().toISOString(),
+      };
+      this.scenes.push(scene);
+      this.setlist.push(scene.id);
+      added.push(song.name);
+    }
+    if (added.length) {
+      this.log.info('Added preset songs', { songs: added });
+      this.scheduleSave();
+    }
   }
 
   toJSON() {

@@ -19,7 +19,7 @@ async function setup() {
 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lights-srv-'));
   const app = createApp({
-    dataDir: path.join(dir, 'data'), logDir: path.join(dir, 'logs'), console: false, logLevel: 'debug',
+    presetsFile: null, dataDir: path.join(dir, 'data'), logDir: path.join(dir, 'logs'), console: false, logLevel: 'debug',
     config: { httpPort: 0, artnet: { host: '127.0.0.1', port: listener.address().port, universe: 3, refreshHz: 40 } },
   });
   const port = await app.start(0);

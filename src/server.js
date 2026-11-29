@@ -83,7 +83,7 @@ function createApp(options = {}) {
   const config = options.config || loadConfig(configFile, log);
   const startedAt = new Date();
 
-  const show = new Show({ logger: logger.forComponent('show'), filePath: path.join(dataDir, 'show.json') });
+  const show = new Show({ logger: logger.forComponent('show'), filePath: path.join(dataDir, 'show.json'), presetsFile: options.presetsFile === undefined ? path.join(ROOT, 'presets', 'songs.json') : options.presetsFile });
   show.load();
 
   const artnet = new ArtNetSender({

@@ -178,3 +178,20 @@ test('find my lights: only the probed address block is lit, then everything come
   assert.equal(show.identify, null);
   show.stop();
 });
+
+test('preset songs are added once, appended to today, and never overwrite local edits', () => {
+  const presets = tmpFile();
+  fs.writeFileSync(presets, JSON.stringify({ songs: [
+    { name: 'Song A', states: { hmh1: { intensity: 80 } } },
+    { name: 'Song B', states: { hmh1: { intensity: 40 } } },
+  ] }));
+  const file = tmpFile();
+  const { show } = makeShow({ filePath: file, presetsFile: presets });
+  assert.deepEqual(show.setlist.map((id) => show.scenes.find((s) => s.id === id).name), ['Song A', 'Song B']);
+  show.setFixtures(['hmh1'], { intensity: 10 });
+  show.saveScene('Song A', null, { kind: 'song' }); // local edit
+  show.saveNow();
+  const { show: again } = makeShow({ filePath: file, presetsFile: presets });
+  assert.equal(again.scenes.filter((s) => s.name === 'Song A').length, 1, 'not duplicated');
+  assert.equal(again.scenes.find((s) => s.name === 'Song A').states.hmh1.intensity, 10, 'local edit kept');
+});
