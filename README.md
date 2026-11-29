@@ -53,15 +53,13 @@ Keep the black window open while you use the lights. Closing it stops the contro
 5. The status at the top left should turn green and say **Lights connected** with the adapter's name. It only turns green when the adapter actually answers (Art-Net ArtPoll). Amber **No lighting interface found** means the app is sending but nothing replied.
 
 ### 6. Set up the lights (Viva Afrika HMH-7 MKIII)
-On each light, use its menu buttons to:
-- set **14-channel mode**
-- set the DMX address. The default setup expects 3 lights:
+Our lights answer to a **13-channel** layout (the one set up in QLC+, which differs from the 14-channel table in the printed manual): 1 pan, 2 brightness, 3 tilt, 4 pan fine, 5 tilt fine, 6 move speed, 7–10 red/green/blue/white, 11 colour effects, 12–13 unused. In the app this is the type **Viva Afrika HMH-7 MKIII (13ch, as in QLC+)**, 13 addresses per light. The default setup expects 3 lights:
 
 | Light | Address on display |
 |---|---|
 | Moving Head 1 | `d001` |
-| Moving Head 2 | `d015` |
-| Moving Head 3 | `d029` |
+| Moving Head 2 | `d014` |
+| Moving Head 3 | `d027` |
 
 For more or fewer lights, or different addresses, use **Setup → Lights & addresses** and click **Save lights**.
 

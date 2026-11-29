@@ -62,3 +62,11 @@ test('validatePatch finds overlaps, bad addresses and duplicates', () => {
   assert.match(validatePatch([{ id: 'a', name: 'A', profile: p, address: 1 }, { id: 'a', name: 'B', profile: p, address: 20 }])[0], /Duplicate/);
   assert.match(validatePatch([{ id: 'a', name: 'A', profile: 'x', address: 1 }])[0], /unknown profile/);
 });
+
+test('13-channel profile matches the QLC+ fixture that works with our lights', () => {
+  const p = getProfile('vivaafrika-hmh7-mk3-13ch-qlc');
+  assert.equal(p.channels, 13);
+  const out = p.encode({ ...DEFAULT_STATE, intensity: 100, red: 10, green: 20, blue: 30, white: 40, pan: 540, tilt: 0, speed: 7, colorMacro: 9, strobe: 3 });
+  assert.deepEqual(out, [255, 255, 0, 255, 0, 7, 10, 20, 30, 40, 9, 0, 0]);
+  assert.ok(!p.features.includes('strobe'), 'no strobe channel in this mode');
+});

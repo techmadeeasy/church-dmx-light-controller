@@ -1,6 +1,6 @@
 {
   "name": "church-dmx-light-controller",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Browser-based DMX lighting controller that outputs Art-Net",
   "main": "src/server.js",
   "license": "MIT",

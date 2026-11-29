@@ -67,7 +67,7 @@ test('show: effect is saved with a song, plays on recall, and a still look stops
   assert.equal(show.effect.bpm, 126);
   t = 476; // one beat at 126 BPM
   show.render();
-  const pans = [1, 15, 29].map((a) => show.universe[a - 1]);
+  const pans = [1, 14, 27].map((a) => show.universe[a - 1]);
   assert.ok(new Set(pans).size > 1, 'lights are moving out of phase');
 
   // Tap tempo keeps the song live and the beat continuous.

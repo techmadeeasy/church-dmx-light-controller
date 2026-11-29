@@ -691,7 +691,7 @@ $('#patchBody').addEventListener('click', (e) => {
 $('#addFixture').onclick = () => {
   const last = patchDraft[patchDraft.length - 1];
   const lastProfile = last && profiles.find((p) => p.id === last.profile);
-  const profile = last ? last.profile : 'vivaafrika-hmh7-mk3-14ch';
+  const profile = last ? last.profile : 'vivaafrika-hmh7-mk3-13ch-qlc';
   const address = last && lastProfile ? Number(last.address) + lastProfile.channels : 1;
   patchDraft.push({ id: `fx-${Date.now().toString(36)}`, name: `Light ${patchDraft.length + 1}`, profile, address });
   renderPatch();
@@ -711,7 +711,7 @@ $('#savePatch').onclick = async () => {
 // light is set to which address, then turns what you found into the patch.
 const finder = {
   active: false,
-  mode: safeStorage('get', 'findMode') || 'vivaafrika-hmh7-mk3-14ch',
+  mode: safeStorage('get', 'findMode') || 'vivaafrika-hmh7-mk3-13ch-qlc',
   address: 1,
   found: [], // [{ address, profile }]
   keepAlive: null,

@@ -13,14 +13,30 @@ const SNAP_FIELDS = new Set(['strobe', 'colorMacro', 'autoProgram']); // never f
 const NUMERIC_FIELDS = Object.keys(DEFAULT_STATE);
 
 function defaultShow() {
-  // 3 moving heads in 14-channel mode, addressed back to back (1, 15, 29).
+  // 3 moving heads, 13 channels each as set up in QLC+, back to back (1, 14, 27).
   const fixtures = [1, 2, 3].map((n) => ({
     id: `hmh${n}`,
     name: `Moving Head ${n}`,
-    profile: 'vivaafrika-hmh7-mk3-14ch',
-    address: 1 + (n - 1) * 14,
+    profile: 'vivaafrika-hmh7-mk3-13ch-qlc',
+    address: 1 + (n - 1) * 13,
   }));
   return { version: 1, fixtures, scenes: [], setlist: [] };
+}
+
+/**
+ * Earlier versions assumed the manual's 14-channel layout at 1, 15, 29(, 43). Our lights
+ * actually use the 13-channel layout from QLC+ at 1, 14, 27, so that saved patch never
+ * worked past light 1. Convert exactly that untouched old default; leave anything else alone.
+ */
+function migrateOldDefaultPatch(fixtures, log) {
+  const old = fixtures.length >= 3 && fixtures.length <= 4 && fixtures.every((f, i) =>
+    f.id === `hmh${i + 1}` && f.profile === 'vivaafrika-hmh7-mk3-14ch' && Number(f.address) === 1 + i * 14);
+  if (!old) return fixtures;
+  const next = fixtures.slice(0, 3).map((f, i) => ({ ...f, profile: 'vivaafrika-hmh7-mk3-13ch-qlc', address: 1 + i * 13 }));
+  log.warn('Converted the old 14-channel patch to the 13-channel layout used in QLC+ (addresses 1, 14, 27)', {
+    before: fixtures.map((f) => f.address), after: next.map((f) => f.address),
+  });
+  return next;
 }
 
 class Show extends EventEmitter {
@@ -72,7 +88,8 @@ class Show extends EventEmitter {
     if (problems.length) {
       this.log.warn('Saved patch has problems; fixtures with problems are skipped', { problems });
     }
-    this.fixtures = (data.fixtures || []).filter((f) => PROFILES[f.profile]);
+    this.fixtures = migrateOldDefaultPatch((data.fixtures || []).filter((f) => PROFILES[f.profile]), this.log);
+    if (this.fixtures !== data.fixtures) this.scheduleSave();
     this.scenes = data.scenes || [];
     this.setlist = (data.setlist || []).filter((id) => this.scenes.some((sc) => sc.id === id));
     this._mergePresetSongs();

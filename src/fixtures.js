@@ -42,6 +42,25 @@ function degreesTo16(deg, maxDeg) {
 }
 
 const PROFILES = {
+  // The layout our church's lights actually answer to, copied from the QLC+ fixture that
+  // worked in QLC+ (Sunday service workspace). Differs from the printed manual's 14ch table:
+  // 13 channels, brightness on CH2, no strobe or reset channel. Lights sit at 1, 14, 27.
+  //   1 pan | 2 dimmer | 3 tilt | 4 pan fine | 5 tilt fine | 6 pan/tilt speed
+  //   7 red | 8 green | 9 blue | 10 white | 11 colour macro | 12-13 no function
+  'vivaafrika-hmh7-mk3-13ch-qlc': {
+    name: 'Viva Afrika HMH-7 MKIII (13ch, as in QLC+)',
+    channels: 13,
+    features: ['intensity', 'color', 'white', 'pantilt', 'speed', 'colorMacro'],
+    encode(s) {
+      const [panC, panF] = degreesTo16(s.pan, 540);
+      const [tiltC, tiltF] = degreesTo16(s.tilt, 270);
+      return [
+        panC, byte((clamp(s.intensity, 0, 100) / 100) * 255), tiltC, panF, tiltF, byte(s.speed),
+        byte(s.red), byte(s.green), byte(s.blue), byte(s.white),
+        byte(s.colorMacro), 0, 0,
+      ];
+    },
+  },
   'vivaafrika-hmh7-mk3-14ch': {
     name: 'Viva Afrika HMH-7 MKIII (14ch)',
     channels: 14,

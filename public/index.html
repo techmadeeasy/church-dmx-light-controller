@@ -249,7 +249,7 @@
 
     <section class="setup-sec" id="sec-lights" hidden>
       <h1>Lights &amp; addresses</h1>
-      <p class="hint">Each light's address must match the address on its own display (menu <code>d001</code>). Put the HMH-7 in <b>14-channel</b> mode for full control, then use addresses 1, 15 and 29 (d001, d015, d029).</p>
+      <p class="hint">Each light's address must match the address on its own display (menu <code>d001</code>). Our lights use the <b>13-channel (as in QLC+)</b> type at addresses 1, 14 and 27 (d001, d014, d027).</p>
       <p class="hint">Not sure which address each light is set to? <a href="#setup/find">Find my lights</a> shows you.</p>
       <div id="patchBody" class="patch"></div>
       <div class="row">
@@ -266,6 +266,7 @@
       <div class="row">
         <span class="seg" role="radiogroup" aria-label="Light mode" id="findMode">
           <span class="seg-label">Light mode</span>
+          <button role="radio" data-mode="vivaafrika-hmh7-mk3-13ch-qlc">13-channel (ours)</button>
           <button role="radio" data-mode="vivaafrika-hmh7-mk3-14ch">14-channel</button>
           <button role="radio" data-mode="vivaafrika-hmh7-mk3-9ch">9-channel</button>
         </span>

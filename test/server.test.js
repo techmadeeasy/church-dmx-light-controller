@@ -51,15 +51,15 @@ test('end to end over HTTP, WebSocket and real UDP', async (t) => {
   await t.test('HTTP fixture change reaches the wire', async () => {
     const r = await ctx.call('POST', '/api/fixtures', { ids: ['hmh1'], changes: { intensity: 100, red: 10, green: 20, blue: 30 } });
     assert.equal(r.status, 200);
-    const p = await ctx.waitFor((pk) => pk.data[5] === 255);
+    const p = await ctx.waitFor((pk) => pk.data[1] === 255);
     assert.deepEqual(Array.from(p.data.slice(6, 9)), [10, 20, 30]);
   });
 
   await t.test('blackout', async () => {
     await ctx.call('POST', '/api/blackout', { on: true });
-    await ctx.waitFor((pk) => pk.data[5] === 0);
+    await ctx.waitFor((pk) => pk.data[1] === 0);
     await ctx.call('POST', '/api/blackout', { on: false });
-    await ctx.waitFor((pk) => pk.data[5] === 255);
+    await ctx.waitFor((pk) => pk.data[1] === 255);
   });
 
   await t.test('WebSocket fader move reaches the wire and state is pushed back', async () => {
@@ -67,7 +67,7 @@ test('end to end over HTTP, WebSocket and real UDP', async (t) => {
     const first = await new Promise((resolve, reject) => { ws.once('message', (m) => resolve(JSON.parse(m))); ws.once('error', reject); });
     assert.equal(first.type, 'state');
     ws.send(JSON.stringify({ type: 'set', ids: ['hmh2'], changes: { intensity: 100 } }));
-    await ctx.waitFor((pk) => pk.data[14 + 5] === 255);
+    await ctx.waitFor((pk) => pk.data[13 + 1] === 255);
     ws.send('{bad json');
     const errMsg = await new Promise((resolve) => ws.on('message', (m) => { const d = JSON.parse(m); if (d.type === 'error') resolve(d); }));
     assert.ok(errMsg.error);
@@ -79,9 +79,9 @@ test('end to end over HTTP, WebSocket and real UDP', async (t) => {
     assert.equal(saved.status, 200);
     const id = saved.body[0].id;
     await ctx.call('POST', '/api/fixtures', { ids: ['hmh1', 'hmh2'], changes: { intensity: 0 } });
-    await ctx.waitFor((pk) => pk.data[5] === 0);
+    await ctx.waitFor((pk) => pk.data[1] === 0);
     await ctx.call('POST', `/api/scenes/${id}/recall`, { fadeMs: 0 });
-    await ctx.waitFor((pk) => pk.data[5] === 255);
+    await ctx.waitFor((pk) => pk.data[1] === 255);
     assert.equal((await ctx.call('POST', '/api/scenes/nope/recall', {})).status, 404);
   });
 

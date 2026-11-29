@@ -16,28 +16,29 @@ function makeShow(opts = {}) {
   return { show, logger };
 }
 
-test('default show has 3 HMH-7 fixtures at 1, 15, 29', () => {
+test('default show has 3 HMH-7 fixtures at 1, 14, 27 (13-channel, as in QLC+)', () => {
   const { show } = makeShow();
-  assert.deepEqual(show.fixtures.map((f) => f.address), [1, 15, 29]);
-  assert.ok(show.universe.every((v, i) => i % 14 === 5 ? v === 0 : true), 'all dimmers start at 0');
+  assert.deepEqual(show.fixtures.map((f) => f.address), [1, 14, 27]);
+  assert.ok(show.fixtures.every((f) => f.profile === 'vivaafrika-hmh7-mk3-13ch-qlc'));
+  assert.ok(show.universe.every((v, i) => i % 13 === 1 ? v === 0 : true), 'all dimmers start at 0');
 });
 
 test('setting intensity writes the dimmer channel', () => {
   const { show } = makeShow();
   show.setFixtures(['hmh2'], { intensity: 100 });
-  assert.equal(show.universe[15 + 5 - 1], 255); // fixture 2, CH6
-  assert.equal(show.universe[1 + 5 - 1], 0); // fixture 1 untouched
+  assert.equal(show.universe[(14 - 1) + (2 - 1)], 255); // fixture 2 at 14, CH2
+  assert.equal(show.universe[(1 - 1) + (2 - 1)], 0); // fixture 1 untouched
 });
 
 test('blackout and grand master scale intensity but keep colour', () => {
   const { show } = makeShow();
   show.setFixtures(['hmh1'], { intensity: 100, red: 200 });
   show.setBlackout(true);
-  assert.equal(show.universe[5], 0);
+  assert.equal(show.universe[1], 0);
   assert.equal(show.universe[6], 200);
   show.setBlackout(false);
   show.setGrandMaster(50);
-  assert.ok(show.universe[5] > 8 && show.universe[5] < 134);
+  assert.ok(show.universe[1] > 100 && show.universe[1] < 160);
 });
 
 test('bad input is rejected with status codes', () => {
@@ -170,7 +171,7 @@ test('find my lights: only the probed address block is lit, then everything come
   show.clearIdentify();
   assert.equal(show.snapshot().identify, null);
   show.setBlackout(false);
-  assert.ok(show.universe[5] > 8, 'normal output restored');
+  assert.ok(show.universe[1] > 8, 'normal output restored');
 
   // Times out by itself if the browser goes away.
   show.setIdentify(1, 'vivaafrika-hmh7-mk3-14ch', 20);
@@ -215,4 +216,19 @@ test('untouched preset songs pick up new movement from the preset file; edited o
   assert.equal(again.scenes.find((s) => s.name === 'A').effect.motion, 'sweep');
   assert.equal(again.scenes.find((s) => s.name === 'B').effect, undefined, 'local edit wins');
   again.stop();
+});
+
+test('old 14-channel default patch is converted to the QLC+ 13-channel layout; custom patches are kept', () => {
+  const file = tmpFile();
+  const P = 'vivaafrika-hmh7-mk3-14ch';
+  fs.writeFileSync(file, JSON.stringify({ fixtures: [1, 15, 29].map((a, i) => ({ id: `hmh${i + 1}`, name: `Moving Head ${i + 1}`, profile: P, address: a })), scenes: [] }));
+  const { show } = makeShow({ filePath: file });
+  assert.deepEqual(show.fixtures.map((f) => [f.address, f.profile]), [[1, 'vivaafrika-hmh7-mk3-13ch-qlc'], [14, 'vivaafrika-hmh7-mk3-13ch-qlc'], [27, 'vivaafrika-hmh7-mk3-13ch-qlc']]);
+  show.stop();
+
+  const custom = tmpFile();
+  fs.writeFileSync(custom, JSON.stringify({ fixtures: [{ id: 'hmh1', name: 'A', profile: P, address: 1 }, { id: 'x', name: 'B', profile: P, address: 30 }], scenes: [] }));
+  const { show: kept } = makeShow({ filePath: custom });
+  assert.deepEqual(kept.fixtures.map((f) => f.address), [1, 30]);
+  kept.stop();
 });
