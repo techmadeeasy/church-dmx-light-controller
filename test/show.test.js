@@ -196,3 +196,23 @@ test('preset songs are added once, appended to today, and never overwrite local 
   assert.equal(again.scenes.filter((s) => s.name === 'Song A').length, 1, 'not duplicated');
   assert.equal(again.scenes.find((s) => s.name === 'Song A').states.hmh1.intensity, 10, 'local edit kept');
 });
+
+test('untouched preset songs pick up new movement from the preset file; edited ones do not', () => {
+  const presets = tmpFile();
+  const st = { hmh1: { intensity: 80 } };
+  fs.writeFileSync(presets, JSON.stringify({ songs: [{ name: 'A', states: st }, { name: 'B', states: st }] }));
+  const file = tmpFile();
+  const { show } = makeShow({ filePath: file, presetsFile: presets });
+  show.setFixtures(['hmh1'], { intensity: 20 });
+  show.saveScene('B', null, { kind: 'song' }); // edited here
+  show.saveNow();
+  show.stop();
+  fs.writeFileSync(presets, JSON.stringify({ songs: [
+    { name: 'A', states: st, effect: { motion: 'sweep', bpm: 120 } },
+    { name: 'B', states: st, effect: { motion: 'sweep', bpm: 120 } },
+  ] }));
+  const { show: again } = makeShow({ filePath: file, presetsFile: presets });
+  assert.equal(again.scenes.find((s) => s.name === 'A').effect.motion, 'sweep');
+  assert.equal(again.scenes.find((s) => s.name === 'B').effect, undefined, 'local edit wins');
+  again.stop();
+});

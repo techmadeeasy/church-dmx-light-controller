@@ -175,6 +175,9 @@ function createApp(options = {}) {
       show.saveScene(body.name, body.ids, { kind: body.kind === 'song' ? 'song' : body.kind === 'look' ? 'look' : undefined, addToSetlist: !!body.addToSetlist });
       return show.snapshot().scenes;
     }],
+    ['POST', /^\/api\/effect$/, (req, url, body) => { show.setEffect(body); return { effect: show.effect }; }],
+    ['DELETE', /^\/api\/effect$/, () => { show.stopEffect(); return { effect: null }; }],
+    ['POST', /^\/api\/tempo$/, (req, url, body) => { show.setTempo(body.bpm); return { effect: show.effect }; }],
     ['POST', /^\/api\/identify$/, (req, url, body) => { show.setIdentify(body.address, body.profile); return { identify: show.snapshot().identify }; }],
     ['DELETE', /^\/api\/identify$/, () => { show.clearIdentify(); return { identify: null }; }],
     ['PUT', /^\/api\/setlist$/, (req, url, body) => { show.setSetlist(body.ids); return { setlist: show.setlist }; }],

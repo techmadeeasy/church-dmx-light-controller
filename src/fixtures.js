@@ -5,7 +5,7 @@
 /** Default state every fixture starts in. */
 const DEFAULT_STATE = Object.freeze({
   intensity: 0, // 0-100 %
-  strobe: 0, // 0 = off, otherwise 1-20 Hz
+  strobe: 0, // 0 = off, otherwise 1-3 Hz (capped for safety)
   red: 255, green: 255, blue: 255, white: 0, // 0-255
   pan: 270, // degrees, 0-540 (270 = centre)
   tilt: 135, // degrees, 0-270 (135 = centre)
@@ -22,10 +22,14 @@ const byte = (v) => Math.round(clamp(v, 0, 255));
  * HMH-7 MKIII dimmer/strobe channel (manual: CH3 in 9ch, CH6 in 14ch):
  *   0-7 off | 8-134 dimming | 135-239 strobe 1-20 Hz | 240-255 on
  */
+// Fast strobe causes headaches and can trigger photosensitive seizures, and it does not
+// suit our venue. Nothing in the app can strobe faster than this (WCAG flash limit).
+const SAFE_MAX_STROBE_HZ = 3;
+
 function encodeDimmerStrobe(intensity, strobeHz) {
   const i = clamp(intensity, 0, 100);
   if (i === 0) return 0;
-  const hz = clamp(strobeHz, 0, 20);
+  const hz = clamp(strobeHz, 0, SAFE_MAX_STROBE_HZ);
   if (hz > 0) return 135 + Math.round(((Math.max(1, hz) - 1) / 19) * 104);
   if (i >= 100) return 255;
   return 8 + Math.round((i / 100) * 126);
@@ -126,4 +130,5 @@ function validatePatch(fixtures) {
   return problems;
 }
 
-module.exports = { PROFILES, DEFAULT_STATE, getProfile, listProfiles, validatePatch, encodeDimmerStrobe, degreesTo16 };
+module.exports = {
+  SAFE_MAX_STROBE_HZ, PROFILES, DEFAULT_STATE, getProfile, listProfiles, validatePatch, encodeDimmerStrobe, degreesTo16 };

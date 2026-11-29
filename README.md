@@ -77,6 +77,8 @@ Double-click **`update.bat`**. Your lights setup, scenes and settings are kept, 
 ## Using it
 - **Today's songs**: one look per worship song, in running order. Tap a song, or press **Next** (or the **Space** key) to go to the next one. Keys **1** to **9** play songs by number. Looks fade over the time chosen in **Fade** (Snap, 2s, 5s, 10s).
 - **Building a song**: set the lights, press **Save as song** and type the song's name. It is added to today's list. **Edit** lets you reorder today's songs, update or remove one, and add songs saved on earlier weeks. Removing a song from today keeps it saved.
+- **Movement & colour** (in the Adjust panel): pick a movement (Still, Wave, Sweep, Circle, Figure 8), its size, and a colour theme that changes with the music (Flow or On the beat). Everything follows the **tempo**: press **Tap tempo** (or the **T** key) in time with the song, or use − and +. Slow songs move and change colour much more slowly than fast ones. Saving a song or look saves its movement and tempo too.
+- **Strobe** is limited to 3 flashes a second everywhere in the app, and no preset uses it. Faster strobe causes headaches and can trigger seizures.
 - **Other looks**: big buttons for moments that are not songs (walk-in, preaching, altar call). Each button shows the look's colours.
 - **Adjust lights**: tap lights to select them (or **Select all**), then set brightness and colour. **More controls** holds white, strobe, position, move speed, built-in programs, colour effects and reset.
 - **Save as look** saves what every light is doing now as an other look. **Edit** on the Other looks heading lets you update or delete them.

@@ -10,7 +10,8 @@ test('dimmer/strobe channel follows the manual ranges', () => {
   assert.ok(encodeDimmerStrobe(99, 0) <= 134, '99% still in dimming range');
   assert.equal(encodeDimmerStrobe(100, 0), 255, 'full = light on (240-255)');
   assert.equal(encodeDimmerStrobe(100, 1), 135, 'slowest strobe');
-  assert.equal(encodeDimmerStrobe(100, 20), 239, 'fastest strobe');
+  assert.equal(encodeDimmerStrobe(100, 3), 146, 'fastest allowed strobe (3 Hz)');
+  assert.equal(encodeDimmerStrobe(100, 20), 146, 'faster requests are capped at 3 Hz');
   assert.equal(encodeDimmerStrobe(0, 10), 0, 'strobe with no intensity stays off');
 });
 

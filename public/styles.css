@@ -348,3 +348,24 @@ pre.mono { background: var(--panel); border: 1px solid var(--line); border-radiu
 }
 
 .btn:disabled { opacity: 0.45; cursor: default; filter: none; }
+
+/* ---------- movement & colour ---------- */
+.fx-panel { display: flex; flex-direction: column; gap: 12px; border-top: 1px solid var(--line); padding: 14px 0 16px; }
+.tempo { display: grid; grid-template-columns: 44px auto 44px 1fr; align-items: center; gap: 8px; }
+.tempo .btn.ghost { min-height: 44px; justify-content: center; font-size: 1.3rem; padding: 0; }
+.bpm { display: flex; align-items: baseline; gap: 4px; justify-content: center; min-width: 84px; }
+.bpm b { font-size: 2rem; font-variant-numeric: tabular-nums; line-height: 1; }
+.bpm small { color: var(--muted); }
+.btn.tap { min-height: 48px; justify-content: center; font-weight: 700; }
+.btn.tap.flash { animation: tapflash 0.18s ease-out; }
+@keyframes tapflash { from { background: var(--tungsten); color: var(--tungsten-ink); } }
+.fx-row { display: flex; flex-direction: column; gap: 6px; }
+.fx-label { color: var(--muted); font-size: 0.9rem; }
+.fx-panel .seg { width: 100%; }
+.fx-panel .seg button { flex: 1; }
+.seg.wrap { flex-wrap: wrap; }
+.palettes { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.palettes button { display: flex; flex-direction: column; gap: 4px; align-items: stretch; background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 6px; font-size: 0.8rem; color: var(--muted); }
+.palettes .pal { height: 14px; border-radius: 4px; }
+.palettes button[aria-checked="true"] { border-color: var(--tungsten); color: var(--text); }
+.song .title small { display: block; font-weight: 400; font-size: 0.8rem; color: var(--muted); margin-top: 2px; }

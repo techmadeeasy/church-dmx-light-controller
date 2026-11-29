@@ -1,5 +1,5 @@
 {
-  "about": "Song and service looks. At startup, any that the show does not already have (by name) are added. Songs also go onto today's songs. Edit them in the app, not here.",
+  "about": "Song and service looks with movement and tempo. At startup, any the show does not have (by name) are added; preset looks never edited on this PC follow this file. Songs also go onto today's songs. Tempos are starting points: use Tap tempo in the app.",
   "songs": [
     {
       "name": "Glorious in all your ways",
@@ -47,6 +47,13 @@
           "colorJumpSpeed": 0,
           "autoProgram": 0
         }
+      },
+      "effect": {
+        "motion": "sweep",
+        "size": "large",
+        "chase": "step",
+        "palette": "gold",
+        "bpm": 126
       }
     },
     {
@@ -95,6 +102,13 @@
           "colorJumpSpeed": 0,
           "autoProgram": 0
         }
+      },
+      "effect": {
+        "motion": "circle",
+        "size": "medium",
+        "chase": "smooth",
+        "palette": "sunrise",
+        "bpm": 96
       }
     },
     {
@@ -143,6 +157,13 @@
           "colorJumpSpeed": 0,
           "autoProgram": 0
         }
+      },
+      "effect": {
+        "motion": "wave",
+        "size": "small",
+        "chase": "smooth",
+        "palette": "worship",
+        "bpm": 66
       }
     },
     {
@@ -191,6 +212,13 @@
           "colorJumpSpeed": 0,
           "autoProgram": 0
         }
+      },
+      "effect": {
+        "motion": "figure8",
+        "size": "medium",
+        "chase": "step",
+        "palette": "ocean",
+        "bpm": 112
       }
     }
   ],
@@ -240,6 +268,13 @@
           "white": 30,
           "intensity": 45
         }
+      },
+      "effect": {
+        "motion": "wave",
+        "size": "small",
+        "chase": "smooth",
+        "palette": "warm",
+        "bpm": 70
       }
     },
     {
@@ -381,6 +416,13 @@
           "white": 0,
           "intensity": 35
         }
+      },
+      "effect": {
+        "motion": "wave",
+        "size": "small",
+        "chase": "none",
+        "palette": "worship",
+        "bpm": 56
       }
     },
     {
@@ -428,6 +470,13 @@
           "white": 60,
           "intensity": 65
         }
+      },
+      "effect": {
+        "motion": "sweep",
+        "size": "small",
+        "chase": "smooth",
+        "palette": "gold",
+        "bpm": 80
       }
     },
     {
@@ -475,6 +524,13 @@
           "white": 0,
           "intensity": 50
         }
+      },
+      "effect": {
+        "motion": "wave",
+        "size": "small",
+        "chase": "smooth",
+        "palette": "worship",
+        "bpm": 60
       }
     }
   ]

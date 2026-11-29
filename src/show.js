@@ -7,6 +7,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { EventEmitter } = require('events');
 const { DEFAULT_STATE, getProfile, validatePatch, PROFILES } = require('./fixtures');
+const { applyEffect, normaliseEffect } = require('./effects');
 
 const SNAP_FIELDS = new Set(['strobe', 'colorMacro', 'autoProgram']); // never fade these
 const NUMERIC_FIELDS = Object.keys(DEFAULT_STATE);
@@ -41,6 +42,11 @@ class Show extends EventEmitter {
     this.channelOverrides = new Map(); // channel(1-512) -> value, used by the channel test tool
     // "Find my lights": when set, only one address block is lit, everything else is dark.
     this.identify = null; // { address, profile, expiresAt }
+    // Movement / colour chase running on top of the lights, locked to a tempo.
+    this.effect = null; // normalised effect, see effects.js
+    this.effectStart = 0;
+    this._effectTimer = null;
+    this.liveStates = new Map(); // what is actually being output, effect included
     this._identifyTimer = null;
     this._saveTimer = null;
     this._fadeTimer = null;
@@ -95,11 +101,26 @@ class Show extends EventEmitter {
     const added = [];
     const items = [...songs.map((x) => ({ ...x, kind: 'song' })), ...looks.map((x) => ({ ...x, kind: 'look' }))];
     for (const item of items) {
-      if (!item.name || !item.states || this.scenes.some((sc) => sc.name === item.name)) continue;
+      if (!item.name || !item.states) continue;
+      const existing = this.scenes.find((sc) => sc.name === item.name);
+      if (existing) {
+        // A preset that was never edited here follows the latest preset file.
+        // (Older versions did not mark preset scenes, so identical light states also count.)
+        const untouched = !existing.updatedAt
+          && (existing.fromPreset || JSON.stringify(existing.states) === JSON.stringify(item.states));
+        if (untouched && JSON.stringify([existing.states, existing.effect || null]) !== JSON.stringify([item.states, item.effect || null])) {
+          existing.fromPreset = true;
+          existing.states = item.states;
+          if (item.effect) existing.effect = normaliseEffect(item.effect); else delete existing.effect;
+          added.push(`${item.name} (refreshed)`);
+        }
+        continue;
+      }
       const scene = {
         id: `scene-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`,
-        name: item.name, kind: item.kind, states: item.states, createdAt: new Date().toISOString(),
+        name: item.name, kind: item.kind, states: item.states, createdAt: new Date().toISOString(), fromPreset: true,
       };
+      if (item.effect) scene.effect = normaliseEffect(item.effect);
       this.scenes.push(scene);
       if (item.kind === 'song') this.setlist.push(scene.id);
       added.push(item.name);
@@ -219,6 +240,59 @@ class Show extends EventEmitter {
     this.render();
   }
 
+  // ---------- movement & colour effects ----------
+  _effectActive() {
+    return !!this.effect && (this.effect.motion !== 'none' || this.effect.chase !== 'none');
+  }
+
+  _startEffect(effect) {
+    this.effect = effect;
+    this.effectStart = this.now();
+    this._syncEffectTimer();
+  }
+
+  _syncEffectTimer() {
+    if (this._effectActive() && !this._effectTimer) {
+      this._effectTimer = setInterval(() => this.render(), 40); // 25 frames per second
+      if (this._effectTimer.unref) this._effectTimer.unref();
+    } else if (!this._effectActive() && this._effectTimer) {
+      clearInterval(this._effectTimer);
+      this._effectTimer = null;
+    }
+  }
+
+  /** Change the running effect (any of motion, size, chase, palette, bpm). */
+  setEffect(changes) {
+    const prev = this.effect || { motion: 'none', chase: 'none', size: 'medium', palette: 'gold', bpm: 90 };
+    const next = normaliseEffect({ ...prev, ...changes });
+    // Keep the beat continuous when only the tempo changes, so lights don't jump.
+    if (this.effect && next.bpm !== prev.bpm) {
+      const beats = ((this.now() - this.effectStart) / 60000) * prev.bpm;
+      this.effectStart = this.now() - (beats / next.bpm) * 60000;
+    } else if (!this.effect || next.motion !== prev.motion) {
+      this.effectStart = this.now();
+    }
+    this.effect = next;
+    this.activeSceneId = null;
+    this._syncEffectTimer();
+    this.log.debug('Effect changed', { effect: next });
+    this.render();
+  }
+
+  stopEffect() {
+    if (!this.effect) return;
+    this._startEffect(null);
+    this.activeSceneId = null;
+    this.render();
+  }
+
+  /** Tempo only: keeps the look live (does not count as changing the stage). */
+  setTempo(bpm) {
+    const active = this.activeSceneId;
+    this.setEffect({ bpm });
+    this.activeSceneId = active;
+  }
+
   /**
    * Find my lights: light ONLY the block starting at `address`, as if a light of type
    * `profileId` were there (full white, pointing to the centre). Every other channel is 0,
@@ -295,14 +369,17 @@ class Show extends EventEmitter {
     }
     const existing = this.scenes.find((s) => s.name === name);
     let scene = existing;
+    const effect = this._effectActive() ? { ...this.effect } : null;
     if (existing) {
       existing.states = states;
+      if (effect) existing.effect = effect; else delete existing.effect;
       if (kind) existing.kind = kind;
       existing.updatedAt = new Date().toISOString();
       this.log.info('Scene updated', { name });
     } else {
       scene = { id: `scene-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`, name, states, createdAt: new Date().toISOString() };
       if (kind) scene.kind = kind;
+      if (effect) scene.effect = effect;
       this.scenes.push(scene);
       this.log.info('Scene saved', { name, fixtures: include.length });
     }
@@ -370,7 +447,8 @@ class Show extends EventEmitter {
     }
     if (skipped) this.log.warn('Scene refers to fixtures no longer patched', { scene: scene.name, skipped });
     this.activeSceneId = id;
-    this.log.info('Scene recalled', { name: scene.name, fadeMs: duration });
+    this._startEffect(scene.effect ? normaliseEffect(scene.effect) : null);
+    this.log.info('Scene recalled', { name: scene.name, fadeMs: duration, effect: this.effect });
     if (duration > 0) this._ensureFadeTimer();
     this.render();
   }
@@ -407,6 +485,8 @@ class Show extends EventEmitter {
 
   stop() {
     clearTimeout(this._identifyTimer);
+    clearInterval(this._effectTimer);
+    this._effectTimer = null;
     if (this._fadeTimer) clearInterval(this._fadeTimer);
     this._fadeTimer = null;
     this.saveNow();
@@ -426,8 +506,11 @@ class Show extends EventEmitter {
       return;
     }
     const master = this.blackout ? 0 : this.grandMaster / 100;
+    const live = applyEffect(this.fixtures.map((f) => ({ id: f.id, state: this.states.get(f.id) })),
+      this._effectActive() ? this.effect : null, this.now() - this.effectStart);
+    this.liveStates = live;
     for (const f of this.fixtures) {
-      const state = this.states.get(f.id);
+      const state = live.get(f.id);
       const profile = getProfile(f.profile);
       const values = profile.encode({ ...state, intensity: state.intensity * master });
       if (values.length !== profile.channels) {
@@ -448,10 +531,12 @@ class Show extends EventEmitter {
         profileName: PROFILES[f.profile].name,
         channels: PROFILES[f.profile].channels,
         state: this.states.get(f.id),
+        live: this.liveStates.get(f.id) || this.states.get(f.id),
         fading: this.fades.has(f.id),
       })),
       scenes: this.scenes.map((s) => ({
         id: s.id, name: s.name, kind: s.kind || 'look', fixtureCount: Object.keys(s.states).length,
+        effect: s.effect || null,
         // Colours of the look, so the UI can show what it will look like before you press it.
         preview: this.fixtures.filter((f) => s.states[f.id]).slice(0, 8).map((f) => s.states[f.id]).map((st) => {
           const v = { ...DEFAULT_STATE, ...st };
@@ -460,6 +545,7 @@ class Show extends EventEmitter {
       })),
       activeSceneId: this.activeSceneId || null,
       setlist: this.setlist,
+      effect: this.effect,
       identify: this.identify ? { address: this.identify.address, profile: this.identify.profile } : null,
       blackout: this.blackout,
       grandMaster: this.grandMaster,

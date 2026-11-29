@@ -17,6 +17,7 @@ let ws = null;
 let unseenErrors = 0;
 let dragging = false;
 let editingLooks = false;
+let lastStruct = '';
 
 // ---------- error reporting: browser problems end up in the controller's log ----------
 function reportToServer(level, msg, details) {
@@ -67,9 +68,13 @@ function connect() {
   ws.onmessage = (ev) => {
     const msg = JSON.parse(ev.data);
     if (msg.type === 'state') {
+      const struct = JSON.stringify({ ...msg.state, fixtures: msg.state.fixtures.map(({ live, ...rest }) => rest) });
       state = msg.state;
       dmx = msg.dmx;
-      renderAll();
+      // While an effect runs only the live colours change: update the lamps, not the whole page,
+      // so buttons are never swapped out from under a finger.
+      if (struct === lastStruct) updateLamps(); else renderAll();
+      lastStruct = struct;
     } else if (msg.type === 'log') {
       if (msg.entry.level === 'error') {
         unseenErrors++;
@@ -177,6 +182,7 @@ function renderAll() {
   renderSongs();
   renderLooks();
   renderFixtures();
+  renderFx();
   renderControls();
 }
 
@@ -194,6 +200,7 @@ const beamsHtml = (s) => (s.preview || []).map((p) =>
 const songs = () => (state.setlist || []).map((id) => state.scenes.find((s) => s.id === id)).filter(Boolean);
 const isSong = (s) => s.kind === 'song';
 let editingSongs = false;
+const FX_WORDS = { none: 'still', wave: 'wave', sweep: 'sweep', circle: 'circle', figure8: 'figure 8' };
 
 function nextSongAfterActive() {
   const list = songs();
@@ -211,7 +218,7 @@ function renderSongs() {
     const active = s.id === state.activeSceneId;
     return `<li class="song ${active ? 'active' : ''}" data-song="${escapeHtml(s.id)}" role="button" tabindex="0" aria-pressed="${active}">
       <span class="num">${i + 1}</span>
-      <span class="title">${escapeHtml(s.name)}</span>
+      <span class="title">${escapeHtml(s.name)}${s.effect ? `<small>${s.effect.bpm} BPM, ${FX_WORDS[s.effect.motion] || ''}</small>` : ''}</span>
       <span class="strip" aria-hidden="true">${beamsHtml(s)}</span>
       ${active ? '<span class="live">Live</span>' : ''}
       ${editingSongs ? `<span class="song-edit">
@@ -376,7 +383,7 @@ function renderFixtures() {
   for (const id of selected) if (!ids.has(id)) selected.delete(id);
   $('#fixtureList').innerHTML = state.fixtures.map((f) => `
     <button class="fx ${selected.has(f.id) ? 'selected' : ''}" data-id="${escapeHtml(f.id)}" aria-pressed="${selected.has(f.id)}">
-      <span class="lamp" style="background:${lampColor(f.state)};box-shadow:0 0 ${f.state.intensity > 0 ? 14 : 0}px ${lampColor(f.state)}"></span>
+      <span class="lamp" style="${lampStyle(f.live || f.state)}"></span>
       <span class="name">${escapeHtml(f.name)}</span>
       <span class="lvl">${f.state.intensity > 0 ? `${Math.round(f.state.intensity)}%` : 'Off'}${f.state.strobe ? ', strobe' : ''}</span>
     </button>`).join('') || '<p class="fx-empty">No lights set up yet. Open Setup, then Lights &amp; addresses.</p>';
@@ -412,7 +419,7 @@ function renderControls(force = false) {
   $$('#swatches [data-sw]').forEach((b) => b.classList.toggle('on', Number(b.dataset.sw) === swOn));
   $('#intOut').textContent = `${Math.round(s.intensity)}%`;
   $('#whiteOut').textContent = Math.round(s.white);
-  $('#strobeOut').textContent = s.strobe ? `${Math.round(s.strobe)} flashes/s` : 'Off';
+  $('#strobeOut').textContent = s.strobe ? `${Math.round(s.strobe)} flash${s.strobe >= 1.5 ? 'es' : ''}/s (slow only)` : 'Off';
   $('#macroOut').textContent = s.colorMacro < 8 ? 'Off' : s.colorMacro >= 232 ? 'Colour jump' : 'Colour mix';
   $('#posOut').textContent = `Pan ${Math.round(s.pan)}°, tilt ${Math.round(s.tilt)}°`;
   // Don't fight the user while they are dragging a control.
@@ -429,6 +436,72 @@ function renderControls(force = false) {
   $('#xyDot').style.left = `${(s.pan / 540) * 100}%`;
   $('#xyDot').style.top = `${(s.tilt / 270) * 100}%`;
 }
+
+function lampStyle(s) {
+  const c = lampColor(s);
+  return `background:${c};box-shadow:0 0 ${s.intensity > 0 ? 14 : 0}px ${c}`;
+}
+function updateLamps() {
+  for (const f of state.fixtures) {
+    const el = document.querySelector(`.fx[data-id="${CSS.escape(f.id)}"] .lamp`);
+    if (el) el.setAttribute('style', lampStyle(f.live || f.state));
+  }
+  if (currentSection() === 'channels') renderDmx();
+}
+
+// ---------- movement & colour (effects) ----------
+const PALETTE_VIEW = {
+  gold: ['Gold', ['#ff8c00', '#ffc878', '#ff6400']],
+  sunrise: ['Sunrise', ['#ff5a14', '#ff3c78', '#ff9600']],
+  worship: ['Worship', ['#7a00ff', '#0030ff', '#c800ff']],
+  ocean: ['Ocean', ['#00c8ff', '#0030ff', '#ffffff']],
+  warm: ['Warm', ['#ff9640', '#ff6e14', '#ffb464']],
+  fire: ['Fire', ['#ff1e00', '#ff7a00', '#ffc800']],
+  rainbow: ['Rainbow', ['#ff0000', '#ff8c00', '#00ff40', '#0030ff', '#7a00ff']],
+};
+$('#fxPalette').innerHTML = Object.entries(PALETTE_VIEW).map(([id, [name, cols]]) =>
+  `<button role="radio" data-v="${id}" title="${name}"><span class="pal" style="background:linear-gradient(90deg,${cols.join(',')})"></span>${name}</button>`).join('');
+
+const fxDefaults = { motion: 'none', size: 'medium', chase: 'none', palette: 'gold', bpm: 90 };
+const currentFx = () => ({ ...fxDefaults, ...(state.effect || {}) });
+function setFx(changes) { return api('POST', '/api/effect', changes); }
+
+function renderFx() {
+  const fx = currentFx();
+  const mark = (sel, v) => $$(`${sel} [data-v]`).forEach((b) => b.setAttribute('aria-checked', String(b.dataset.v === v)));
+  mark('#fxMotion', fx.motion);
+  mark('#fxSize', fx.size);
+  mark('#fxChase', fx.chase);
+  mark('#fxPalette', fx.palette);
+  $('#fxSizeRow').hidden = fx.motion === 'none';
+  $('#fxPalette').hidden = fx.chase === 'none';
+  $('#bpmOut').textContent = fx.bpm;
+}
+for (const [sel, key] of [['#fxMotion', 'motion'], ['#fxSize', 'size'], ['#fxChase', 'chase'], ['#fxPalette', 'palette']]) {
+  $(sel).addEventListener('click', (e) => {
+    const b = e.target.closest('[data-v]');
+    if (b) setFx({ [key]: b.dataset.v });
+  });
+}
+function setBpm(bpm) { return api('POST', '/api/tempo', { bpm: Math.round(bpm) }); }
+$('#bpmDown').onclick = () => setBpm(currentFx().bpm - 2);
+$('#bpmUp').onclick = () => setBpm(currentFx().bpm + 2);
+// Tap tempo: average the gaps between the last few taps.
+const taps = [];
+function tap() {
+  const now = performance.now();
+  if (taps.length && now - taps[taps.length - 1] > 2000) taps.length = 0;
+  taps.push(now);
+  if (taps.length > 6) taps.shift();
+  $('#tapBtn').classList.remove('flash'); void $('#tapBtn').offsetWidth; $('#tapBtn').classList.add('flash');
+  if (taps.length >= 3) {
+    const gaps = taps.slice(1).map((t, i) => t - taps[i]);
+    const bpm = 60000 / (gaps.reduce((a, b) => a + b, 0) / gaps.length);
+    $('#bpmOut').textContent = Math.round(bpm);
+    setBpm(bpm);
+  }
+}
+$('#tapBtn').onclick = tap;
 
 // sliders
 $$('#controlBody input[type=range][data-field]').forEach((el) => {
@@ -785,6 +858,7 @@ document.addEventListener('keydown', (e) => {
   if (e.target.matches('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === 'b' || e.key === 'B') $('#blackoutBtn').click();
   else if (e.key === 'Escape') closePop();
+  else if ((e.key === 't' || e.key === 'T') && !currentSection()) tap();
   else if (e.key === ' ' && !currentSection() && !e.target.closest('button, [role=button], a, summary')) { e.preventDefault(); playNextSong(); }
   else if (/^[1-9]$/.test(e.key) && !currentSection()) {
     const s = songs()[Number(e.key) - 1];

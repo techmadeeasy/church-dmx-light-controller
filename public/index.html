@@ -124,7 +124,7 @@
             </div>
             <div class="ctl" data-feature="strobe">
               <div class="ctl-head"><span>Strobe</span><output id="strobeOut">Off</output></div>
-              <input id="strobe" type="range" min="0" max="20" value="0" data-field="strobe">
+              <input id="strobe" type="range" min="0" max="3" value="0" data-field="strobe">
             </div>
             <div class="ctl" data-feature="pantilt">
               <div class="ctl-head"><span>Position</span><output id="posOut"></output></div>
@@ -152,6 +152,45 @@
             <button id="resetBtn" class="btn warn" title="Re-homes the motors. Takes a few seconds.">Reset selected lights</button>
           </div>
         </details>
+      </div>
+
+      <div class="fx-panel" id="fxPanel">
+        <div class="ctl-head"><span>Movement &amp; colour</span><small>all lights, on the beat</small></div>
+
+        <div class="tempo">
+          <button id="bpmDown" class="btn ghost" aria-label="Slower">−</button>
+          <div class="bpm"><b id="bpmOut">90</b><small>BPM</small></div>
+          <button id="bpmUp" class="btn ghost" aria-label="Faster">+</button>
+          <button id="tapBtn" class="btn tap" title="Tap along with the song (key T)">Tap tempo</button>
+        </div>
+
+        <div class="fx-row">
+          <span class="fx-label">Movement</span>
+          <div class="seg wrap" role="radiogroup" aria-label="Movement" id="fxMotion">
+            <button role="radio" data-v="none">Still</button>
+            <button role="radio" data-v="wave">Wave</button>
+            <button role="radio" data-v="sweep">Sweep</button>
+            <button role="radio" data-v="circle">Circle</button>
+            <button role="radio" data-v="figure8">Figure 8</button>
+          </div>
+        </div>
+        <div class="fx-row" id="fxSizeRow">
+          <span class="fx-label">Size</span>
+          <div class="seg" role="radiogroup" aria-label="Movement size" id="fxSize">
+            <button role="radio" data-v="small">Small</button>
+            <button role="radio" data-v="medium">Medium</button>
+            <button role="radio" data-v="large">Big</button>
+          </div>
+        </div>
+        <div class="fx-row">
+          <span class="fx-label">Colour</span>
+          <div class="seg" role="radiogroup" aria-label="Colour chase" id="fxChase">
+            <button role="radio" data-v="none">Fixed</button>
+            <button role="radio" data-v="smooth">Flow</button>
+            <button role="radio" data-v="step">On the beat</button>
+          </div>
+        </div>
+        <div class="palettes" id="fxPalette" role="radiogroup" aria-label="Colour theme"></div>
       </div>
 
       <div class="save-row">
@@ -295,7 +334,7 @@
       </div>
       <div id="logList" class="log-list mono"></div>
       <h2>Keyboard</h2>
-      <p class="hint"><kbd>B</kbd> toggles blackout. <kbd>Space</kbd> plays the next song. <kbd>1</kbd> to <kbd>9</kbd> play today’s songs by number.</p>
+      <p class="hint"><kbd>B</kbd> toggles blackout. <kbd>Space</kbd> plays the next song. <kbd>T</kbd> taps the tempo. <kbd>1</kbd> to <kbd>9</kbd> play today’s songs by number.</p>
     </section>
   </main>
 
