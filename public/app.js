@@ -71,6 +71,7 @@ function connect() {
       const struct = JSON.stringify({ ...msg.state, fixtures: msg.state.fixtures.map(({ live, ...rest }) => rest) });
       state = msg.state;
       dmx = msg.dmx;
+      stateReceived = true;
       // While an effect runs only the live colours change: update the lamps, not the whole page,
       // so buttons are never swapped out from under a finger.
       if (struct === lastStruct) updateLamps(); else renderAll();
@@ -177,6 +178,9 @@ function renderAll() {
   renderMasters();
   if (currentSection()) {
     if (currentSection() === 'channels') renderDmx();
+    // The page can open (e.g. after a refresh) before the saved lights arrive. Fill the list
+    // as soon as they do, and follow saves from other screens, unless there are unsaved edits.
+    if (currentSection() === 'lights' && !patchDirty && savedPatchKey() !== patchLoadedFrom) loadPatchDraft();
     return;
   }
   renderSongs();
@@ -656,8 +660,14 @@ $('#artnetForm').addEventListener('submit', async (e) => {
 
 // ---------- setup: lights & addresses (patch) ----------
 let patchDraft = [];
+let patchDirty = false; // unsaved edits on the Lights & addresses page
+let patchLoadedFrom = null; // the saved lights the draft was built from
+let stateReceived = false; // false until the controller has sent the real show
+const savedPatchKey = () => JSON.stringify(state.fixtures.map(({ id, name, profile, address }) => ({ id, name, profile, address })));
 function loadPatchDraft() {
   patchDraft = state.fixtures.map(({ id, name, profile, address }) => ({ id, name, profile, address }));
+  patchLoadedFrom = savedPatchKey();
+  patchDirty = false;
   renderPatch();
 }
 function renderPatch() {
@@ -674,17 +684,19 @@ function renderPatch() {
       <input data-k="address" type="number" min="1" max="512" value="${f.address}" aria-label="DMX address">
       <span class="span" title="DMX channels used">${ranges[i][0]} to ${ranges[i][1]}${clash(i) ? '<br>overlaps' : ''}</span>
       <button class="btn ghost" data-remove="${i}">Remove</button></div>`).join('') ||
-    '<p class="hint">No lights yet. Press Add a light.</p>';
+    (stateReceived ? '<p class="hint">No lights yet. Press Add a light.</p>' : '<p class="hint">Loading your saved lights…</p>');
 }
 $('#patchBody').addEventListener('change', (e) => {
   const row = e.target.closest('[data-i]');
   const k = e.target.dataset.k;
   if (!row || !k) return;
+  patchDirty = true;
   patchDraft[row.dataset.i][k] = k === 'address' ? Number(e.target.value) : e.target.value;
   renderPatch();
 });
 $('#patchBody').addEventListener('click', (e) => {
   if (e.target.dataset.remove === undefined) return;
+  patchDirty = true;
   patchDraft.splice(Number(e.target.dataset.remove), 1);
   renderPatch();
 });
@@ -695,13 +707,16 @@ $('#addFixture').onclick = () => {
   const address = last && lastProfile ? Number(last.address) + lastProfile.channels : 1;
   let n = 1;
   while (patchDraft.some((f) => f.id === `hmh${n}`)) n++;
+  patchDirty = true;
   patchDraft.push({ id: `hmh${n}`, name: `Moving Head ${n}`, profile, address });
   renderPatch();
 };
 $('#savePatch').onclick = async () => {
   const msg = $('#patchMsg');
   try {
+    if (!stateReceived) throw new Error('Still loading your saved lights. Wait a second and try again.');
     await api('PUT', '/api/patch', { fixtures: patchDraft });
+    patchDirty = false;
     msg.textContent = 'Lights saved'; msg.className = 'msg ok';
   } catch (err) {
     msg.textContent = (err.problems || [err.message]).join('. '); msg.className = 'msg err';
@@ -805,6 +820,7 @@ $('#foundList').addEventListener('click', (e) => {
 });
 $('#findReset').onclick = () => { finder.found = []; renderFinder(); };
 $('#findApply').onclick = async () => {
+  if (!stateReceived) { toast('Still loading your saved lights. Try again in a second.', true); return; }
   const list = [...finder.found].sort((a, b) => a.address - b.address);
   const summary = list.map((f) => dAddr(f.address)).join(', ');
   const losing = state.fixtures.length - list.length;
