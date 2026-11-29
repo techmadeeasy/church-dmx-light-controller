@@ -1,5 +1,5 @@
 {
-  "about": "Worship song looks. Added at startup to any show that does not already have a song with the same name. Edit songs in the app, not here.",
+  "about": "Song and service looks. At startup, any that the show does not already have (by name) are added. Songs also go onto today's songs. Edit them in the app, not here.",
   "songs": [
     {
       "name": "Glorious in all your ways",
@@ -190,6 +190,290 @@
           "colorMacro": 0,
           "colorJumpSpeed": 0,
           "autoProgram": 0
+        }
+      }
+    }
+  ],
+  "looks": [
+    {
+      "name": "Walk-in",
+      "states": {
+        "hmh1": {
+          "strobe": 0,
+          "pan": 270,
+          "tilt": 135,
+          "speed": 0,
+          "colorMacro": 0,
+          "colorJumpSpeed": 0,
+          "autoProgram": 0,
+          "red": 255,
+          "green": 122,
+          "blue": 0,
+          "white": 30,
+          "intensity": 45
+        },
+        "hmh2": {
+          "strobe": 0,
+          "pan": 270,
+          "tilt": 135,
+          "speed": 0,
+          "colorMacro": 0,
+          "colorJumpSpeed": 0,
+          "autoProgram": 0,
+          "red": 255,
+          "green": 150,
+          "blue": 60,
+          "white": 180,
+          "intensity": 40
+        },
+        "hmh3": {
+          "strobe": 0,
+          "pan": 270,
+          "tilt": 135,
+          "speed": 0,
+          "colorMacro": 0,
+          "colorJumpSpeed": 0,
+          "autoProgram": 0,
+          "red": 255,
+          "green": 122,
+          "blue": 0,
+          "white": 30,
+          "intensity": 45
+        }
+      }
+    },
+    {
+      "name": "Announcements",
+      "states": {
+        "hmh1": {
+          "strobe": 0,
+          "pan": 270,
+          "tilt": 135,
+          "speed": 0,
+          "colorMacro": 0,
+          "colorJumpSpeed": 0,
+          "autoProgram": 0,
+          "red": 255,
+          "green": 220,
+          "blue": 170,
+          "white": 255,
+          "intensity": 75
+        },
+        "hmh2": {
+          "strobe": 0,
+          "pan": 270,
+          "tilt": 135,
+          "speed": 0,
+          "colorMacro": 0,
+          "colorJumpSpeed": 0,
+          "autoProgram": 0,
+          "red": 255,
+          "green": 220,
+          "blue": 170,
+          "white": 255,
+          "intensity": 100
+        },
+        "hmh3": {
+          "strobe": 0,
+          "pan": 270,
+          "tilt": 135,
+          "speed": 0,
+          "colorMacro": 0,
+          "colorJumpSpeed": 0,
+          "autoProgram": 0,
+          "red": 255,
+          "green": 220,
+          "blue": 170,
+          "white": 255,
+          "intensity": 75
+        }
+      }
+    },
+    {
+      "name": "Sermon",
+      "states": {
+        "hmh1": {
+          "strobe": 0,
+          "pan": 270,
+          "tilt": 135,
+          "speed": 0,
+          "colorMacro": 0,
+          "colorJumpSpeed": 0,
+          "autoProgram": 0,
+          "red": 255,
+          "green": 150,
+          "blue": 60,
+          "white": 180,
+          "intensity": 55
+        },
+        "hmh2": {
+          "strobe": 0,
+          "pan": 270,
+          "tilt": 135,
+          "speed": 0,
+          "colorMacro": 0,
+          "colorJumpSpeed": 0,
+          "autoProgram": 0,
+          "red": 255,
+          "green": 220,
+          "blue": 170,
+          "white": 255,
+          "intensity": 100
+        },
+        "hmh3": {
+          "strobe": 0,
+          "pan": 270,
+          "tilt": 135,
+          "speed": 0,
+          "colorMacro": 0,
+          "colorJumpSpeed": 0,
+          "autoProgram": 0,
+          "red": 255,
+          "green": 150,
+          "blue": 60,
+          "white": 180,
+          "intensity": 55
+        }
+      }
+    },
+    {
+      "name": "Prayer",
+      "states": {
+        "hmh1": {
+          "strobe": 0,
+          "pan": 270,
+          "tilt": 135,
+          "speed": 0,
+          "colorMacro": 0,
+          "colorJumpSpeed": 0,
+          "autoProgram": 0,
+          "red": 0,
+          "green": 48,
+          "blue": 255,
+          "white": 0,
+          "intensity": 35
+        },
+        "hmh2": {
+          "strobe": 0,
+          "pan": 270,
+          "tilt": 135,
+          "speed": 0,
+          "colorMacro": 0,
+          "colorJumpSpeed": 0,
+          "autoProgram": 0,
+          "red": 255,
+          "green": 150,
+          "blue": 60,
+          "white": 180,
+          "intensity": 30
+        },
+        "hmh3": {
+          "strobe": 0,
+          "pan": 270,
+          "tilt": 135,
+          "speed": 0,
+          "colorMacro": 0,
+          "colorJumpSpeed": 0,
+          "autoProgram": 0,
+          "red": 0,
+          "green": 48,
+          "blue": 255,
+          "white": 0,
+          "intensity": 35
+        }
+      }
+    },
+    {
+      "name": "Offering",
+      "states": {
+        "hmh1": {
+          "strobe": 0,
+          "pan": 270,
+          "tilt": 135,
+          "speed": 0,
+          "colorMacro": 0,
+          "colorJumpSpeed": 0,
+          "autoProgram": 0,
+          "red": 255,
+          "green": 140,
+          "blue": 0,
+          "white": 60,
+          "intensity": 65
+        },
+        "hmh2": {
+          "strobe": 0,
+          "pan": 270,
+          "tilt": 135,
+          "speed": 0,
+          "colorMacro": 0,
+          "colorJumpSpeed": 0,
+          "autoProgram": 0,
+          "red": 255,
+          "green": 150,
+          "blue": 60,
+          "white": 180,
+          "intensity": 70
+        },
+        "hmh3": {
+          "strobe": 0,
+          "pan": 270,
+          "tilt": 135,
+          "speed": 0,
+          "colorMacro": 0,
+          "colorJumpSpeed": 0,
+          "autoProgram": 0,
+          "red": 255,
+          "green": 140,
+          "blue": 0,
+          "white": 60,
+          "intensity": 65
+        }
+      }
+    },
+    {
+      "name": "Altar call",
+      "states": {
+        "hmh1": {
+          "strobe": 0,
+          "pan": 270,
+          "tilt": 135,
+          "speed": 0,
+          "colorMacro": 0,
+          "colorJumpSpeed": 0,
+          "autoProgram": 0,
+          "red": 122,
+          "green": 0,
+          "blue": 255,
+          "white": 0,
+          "intensity": 50
+        },
+        "hmh2": {
+          "strobe": 0,
+          "pan": 270,
+          "tilt": 135,
+          "speed": 0,
+          "colorMacro": 0,
+          "colorJumpSpeed": 0,
+          "autoProgram": 0,
+          "red": 255,
+          "green": 150,
+          "blue": 60,
+          "white": 180,
+          "intensity": 60
+        },
+        "hmh3": {
+          "strobe": 0,
+          "pan": 270,
+          "tilt": 135,
+          "speed": 0,
+          "colorMacro": 0,
+          "colorJumpSpeed": 0,
+          "autoProgram": 0,
+          "red": 122,
+          "green": 0,
+          "blue": 255,
+          "white": 0,
+          "intensity": 50
         }
       }
     }

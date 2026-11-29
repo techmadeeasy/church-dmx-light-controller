@@ -83,25 +83,29 @@ class Show extends EventEmitter {
     const file = this.presetsFile;
     if (!file || !fs.existsSync(file)) return;
     let songs;
+    let looks;
     try {
-      songs = JSON.parse(fs.readFileSync(file, 'utf8')).songs || [];
+      const preset = JSON.parse(fs.readFileSync(file, 'utf8'));
+      songs = preset.songs || [];
+      looks = preset.looks || [];
     } catch (err) {
       this.log.warn('presets/songs.json is unreadable; skipping preset songs', { err });
       return;
     }
     const added = [];
-    for (const song of songs) {
-      if (!song.name || !song.states || this.scenes.some((sc) => sc.name === song.name)) continue;
+    const items = [...songs.map((x) => ({ ...x, kind: 'song' })), ...looks.map((x) => ({ ...x, kind: 'look' }))];
+    for (const item of items) {
+      if (!item.name || !item.states || this.scenes.some((sc) => sc.name === item.name)) continue;
       const scene = {
         id: `scene-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`,
-        name: song.name, kind: 'song', states: song.states, createdAt: new Date().toISOString(),
+        name: item.name, kind: item.kind, states: item.states, createdAt: new Date().toISOString(),
       };
       this.scenes.push(scene);
-      this.setlist.push(scene.id);
-      added.push(song.name);
+      if (item.kind === 'song') this.setlist.push(scene.id);
+      added.push(item.name);
     }
     if (added.length) {
-      this.log.info('Added preset songs', { songs: added });
+      this.log.info('Added preset songs and looks', { added });
       this.scheduleSave();
     }
   }

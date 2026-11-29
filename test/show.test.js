@@ -184,10 +184,11 @@ test('preset songs are added once, appended to today, and never overwrite local 
   fs.writeFileSync(presets, JSON.stringify({ songs: [
     { name: 'Song A', states: { hmh1: { intensity: 80 } } },
     { name: 'Song B', states: { hmh1: { intensity: 40 } } },
-  ] }));
+  ], looks: [{ name: 'Sermon', states: { hmh1: { intensity: 100 } } }] }));
   const file = tmpFile();
   const { show } = makeShow({ filePath: file, presetsFile: presets });
   assert.deepEqual(show.setlist.map((id) => show.scenes.find((s) => s.id === id).name), ['Song A', 'Song B']);
+  assert.equal(show.scenes.find((s) => s.name === 'Sermon').kind, 'look', 'service looks are not songs');
   show.setFixtures(['hmh1'], { intensity: 10 });
   show.saveScene('Song A', null, { kind: 'song' }); // local edit
   show.saveNow();
